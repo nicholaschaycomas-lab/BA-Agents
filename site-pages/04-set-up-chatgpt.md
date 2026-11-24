@@ -16,11 +16,22 @@ ChatGPT is an AI assistant made by OpenAI. You'll use two parts of it:
 
 ---
 
-## Step 1. Create an account and choose a plan
+## Step 1. Create an account on a paid plan (required)
 
-1. Go to **chatgpt.com** and sign up with your **union email address**.
-2. Codex is included with paid plans (Plus or higher). If your local has
-   a **Business** or **Enterprise** workspace, ask to be added.
+> ⚠️ **Paid plans only.** Don't use free ChatGPT for union work, and never
+> use it signed out. (See **Before You Start**.)
+
+1. **First, ask your local** whether it has a ChatGPT **Business** or
+   **Enterprise** workspace. If it does, ask to be added. That's the best
+   option.
+2. Otherwise, go to **chatgpt.com**, sign up with your **union email
+   address**, and **upgrade to a paid plan (Plus or higher)** *before* you
+   use it for anything. Codex also requires a paid plan.
+3. Confirm it worked: click your **profile picture**. Your plan (*Plus*,
+   *Pro*, *Business*, or *Enterprise*) should be shown there or under
+   **Settings → Account**.
+4. Always check you're **signed in** before typing anything. If you see a
+   "Log in" or "Sign up" button, you're on the free, signed-out version.
 
 [BUTTON: Go to chatgpt.com → https://chatgpt.com]
 

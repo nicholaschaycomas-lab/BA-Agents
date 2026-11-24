@@ -4,7 +4,35 @@ Five minutes here will save you headaches later. Please read this whole page.
 
 ---
 
-## 1. Check your local's rules first
+## 1. Paid AI accounts only. Never free ones.
+
+**Only use a paid AI subscription** (for example *Claude Pro/Max/Team/
+Enterprise* or *ChatGPT Plus/Pro/Business/Enterprise*). **Never** put union
+information into a **free** AI service. That includes:
+
+- the free tier of ChatGPT, Claude, Gemini, Copilot, or any other chatbot,
+- being signed out or logged in to a free account, even "just to try
+  something quickly",
+- free AI websites, browser extensions, phone apps, "AI converters",
+  summarizers, transcription or note-taker tools.
+
+**Why:** free services generally come with weaker privacy protections and
+fewer controls over how your data is kept and used, and you can't be sure
+where member information ends up. A paid account (ideally one provided by
+your local) gives you the privacy settings described below, and makes it
+clear who is responsible for the data.
+
+**How to tell you're on a paid plan:**
+- **Claude:** Settings → **Billing** (or **Plan**) shows *Pro*, *Max*,
+  *Team*, or *Enterprise*.
+- **ChatGPT:** click your profile picture. Your plan (*Plus*, *Pro*,
+  *Business*, or *Enterprise*) is shown there or under Settings →
+  **Account**.
+
+If an AI tool or website ever asks you to "try it free", the answer is
+**no**. If you're unsure whether something counts, ask before using it.
+
+## 2. Check your local's rules first
 
 Every local has its own **bylaws and technology policies**. Before you put
 any union information into an AI tool, find out:
@@ -20,14 +48,14 @@ any union information into an AI tool, find out:
 If you're not sure, ask your president or secretary-treasurer. **When in
 doubt, leave it out.**
 
-## 2. Use your union account and device, not your employer's
+## 3. Use your union account and device, not your employer's
 
 This guide assumes you're using your **union/local's** Microsoft 365 email
 and a **union-issued laptop**. Don't set any of this up on
 employer-owned email, phones, or computers. Union business shouldn't
 live on systems management can access.
 
-## 3. Turn off "train on my data"
+## 4. Turn off "train on my data"
 
 Both apps have a setting that controls whether your conversations can be
 used to improve their AI. Turn it **off** (details on each setup page):
@@ -38,7 +66,7 @@ used to improve their AI. Turn it **off** (details on each setup page):
 
 (Team/Business/Enterprise plans usually have this off by default.)
 
-## 4. The AI only gets one folder: your "sandbox"
+## 5. The AI only gets one folder: your "sandbox"
 
 We'll create a single folder called **AI-Workspace**. The AI is only
 allowed to work inside it. It's like giving a new assistant a key to one
@@ -46,7 +74,7 @@ filing cabinet, not the whole office. Every prompt on this site reminds the
 AI of this rule, and the apps will **ask your permission** before doing
 anything.
 
-## 5. Trust, but verify
+## 6. Trust, but verify
 
 AI is fast and usually right, but it **can be confidently wrong**. Treat
 it like a sharp new staffer:
@@ -58,7 +86,7 @@ it like a sharp new staffer:
 - **Never let it send emails or messages on your behalf** without reading
   them first.
 
-## 6. Good habits
+## 7. Good habits
 
 - Start every new task with: *"Before you begin, interview me about this so
   you understand the goal."* (All our prompts already do this.)

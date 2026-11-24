@@ -77,19 +77,19 @@ settings:
    Business** icon. (Not "OneDrive", not "SharePoint".)
 3. **Folder Path:** click the folder icon and browse to
    `/AI-Workspace/raw/email/inbox`.
-4. **File Name:** this gives each file a unique name starting with the date
-   and time, so files sort in order.
-   1. Click into **File Name**, then click the **fx** (expression) icon.
-   2. Paste this **exactly**, then click **Add**:
-
-   ```
-   concat(formatDateTime(triggerOutputs()?['body/receivedDateTime'],'yyyy-MM-dd_HHmmss'),'_',substring(guid(),0,8),'.eml')
-   ```
-
-   It produces names like `2026-11-24_093015_3f9a1c2e.eml`.
+4. **File Name:** click into **File Name**, then click the **fx**
+   (expression) icon. Paste the expression below **exactly**, then click
+   **Add**. It gives each file a unique name starting with the date and
+   time, so files sort in order, like `2026-11-24_093015_3f9a1c2e.eml`.
 5. **File Content:** click the **lightning bolt** icon and choose the output
    of **Export email (V2)** (it's usually called **Body** or **File
    Content**).
+
+**File Name expression (copy all of it):**
+
+```
+concat(formatDateTime(triggerOutputs()?['body/receivedDateTime'],'yyyy-MM-dd_HHmmss'),'_',substring(guid(),0,8),'.eml')
+```
 
 [SCREENSHOT: Create file action filled in]
 

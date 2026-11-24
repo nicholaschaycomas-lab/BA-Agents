@@ -11,12 +11,18 @@ create new ones), asking your permission along the way.
 
 ---
 
-## Step 1. Create an account and choose a plan
+## Step 1. Create an account on a paid plan (required)
 
-1. Go to **claude.ai** and sign up with your **union email address**.
-2. Cowork and Claude Code need a **paid plan** (Pro or higher). If your local
-   has a **Team** or **Enterprise** plan, ask to be added instead of
-   paying yourself.
+> ⚠️ **Paid plans only.** Don't use Claude's free plan for union work, not
+> even to try it out. (See **Before You Start**.)
+
+1. **First, ask your local** whether it has a Claude **Team** or
+   **Enterprise** plan. If it does, ask to be added. That's the best option.
+2. Otherwise, go to **claude.ai**, sign up with your **union email
+   address**, and **subscribe to a paid plan (Pro or higher)** *before*
+   you use it for anything. Cowork and Claude Code also require a paid plan.
+3. Confirm it worked: **Settings → Billing** should show *Pro*, *Max*,
+   *Team*, or *Enterprise*.
 
 [BUTTON: Go to claude.ai → https://claude.ai]
 
@@ -33,8 +39,9 @@ create new ones), asking your permission along the way.
 [BUTTON: Download Claude → https://claude.ai/download]
 
 > **Can't install?** If your laptop blocks installs, ask your local's IT
-> contact. Until then, you can use claude.ai in your web browser for chat,
-> but it won't be able to work with files on your computer.
+> contact. Until then, you can use claude.ai in your web browser for chat
+> (signed in to your **paid** account), but it won't be able to work with
+> files on your computer.
 
 ## Step 3. Turn off training on your data
 

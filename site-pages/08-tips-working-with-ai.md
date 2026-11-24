@@ -57,6 +57,12 @@ The AI drafts and organizes. **You** decide, sign, send, and speak. Never
 send anything to management, members, or an arbitrator that you haven't
 read and checked yourself.
 
+## 8. Paid accounts only
+
+Only do union work in your **paid** Claude or ChatGPT account. Never use free
+AI chatbots, websites, apps, or browser extensions, even for a "quick"
+question.
+
 ---
 
 ## Handy everyday prompts

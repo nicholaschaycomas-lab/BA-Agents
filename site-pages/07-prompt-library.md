@@ -15,8 +15,9 @@ These are ready-made instructions you **copy and paste** into Claude
 1. Click the button to open the prompt.
 2. Select all of it (**Ctrl+A** on Windows / **Cmd+A** on Mac), then copy it
    (**Ctrl+C** / **Cmd+C**).
-3. Open Claude **Cowork** (or Claude Code, or ChatGPT **Codex**), with your
-   **AI-Workspace** folder selected.
+3. Open Claude **Cowork** (or Claude Code, or ChatGPT **Codex**), **signed
+   in to your paid account**, with your **AI-Workspace** folder selected.
+   Never paste these into a free AI service.
 4. Paste it (**Ctrl+V** / **Cmd+V**) as your first message and press Enter.
 5. Answer the AI's questions. You can stop anytime and continue later.
 

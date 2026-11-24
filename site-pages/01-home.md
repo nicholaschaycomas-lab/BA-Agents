@@ -48,6 +48,11 @@ follow steps, you can do this.
 
 ---
 
+> ⚠️ **One firm rule: paid AI accounts only.** Everything on this site
+> assumes a **paid** Claude or ChatGPT subscription, ideally one provided by
+> your local. **Never** use free AI services (free chatbots, free AI
+> websites, apps, or browser extensions) for union work.
+
 ### Which one should I use, Claude or ChatGPT?
 
 Either works with everything on this site. If you're only going to try one:

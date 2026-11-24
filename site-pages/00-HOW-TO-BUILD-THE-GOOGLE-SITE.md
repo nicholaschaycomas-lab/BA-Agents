@@ -105,8 +105,10 @@ Send an email like:
 > Google account for it, create one free at accounts.google.com/signup
 > ("use my current email address instead").
 >
-> Start with the **Before You Start** page. Please check your own local's
-> bylaws and technology policy before using AI with member information.
+> Start with the **Before You Start** page. Two firm rules: **only use a
+> paid AI account** (never free AI services) for union work, and check your
+> own local's bylaws and technology policy before using AI with member
+> information.
 
 ## 7. Keeping it up to date
 
