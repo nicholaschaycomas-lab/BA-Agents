@@ -89,3 +89,29 @@ that gets smarter each time you add something.
 4. Prompt 3: **LLM Wiki**, which brings it all together
 
 You can do Prompt 3 first with just a few documents, and add the rest later.
+
+---
+
+## 🛠️ For experienced users: let your agent read the repository
+
+All of these prompts and pages live in one GitHub repository:
+
+**https://github.com/nicholaschaycomas-lab/BA-Agents**
+
+If you're comfortable with agents, skip the copy-paste: open your agent
+(Claude Code, Cowork, or Codex, **paid plan**) in your AI-Workspace
+folder and paste this:
+
+> Read the GitHub repository https://github.com/nicholaschaycomas-lab/BA-Agents,
+> starting with `AGENTS.md`, then `README.md` and
+> `prompts/_SHARED-coworking-rules.md`. Follow those rules. Then ask me which
+> workflow I want to set up (Outlook email export, texts and call logs, or
+> the LLM Wiki) and follow the matching prompt in `prompts/`. Don't change
+> anything in my folder until you've interviewed me and I've approved a
+> plan.
+
+If your agent can't browse the web, download the repository instead:
+on the GitHub page, click **Code → Download ZIP**, unzip it **outside**
+your AI-Workspace folder, and give your agent the path.
+
+[BUTTON: View the repository → https://github.com/nicholaschaycomas-lab/BA-Agents]

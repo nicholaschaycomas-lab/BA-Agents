@@ -110,7 +110,27 @@ Send an email like:
 > own local's bylaws and technology policy before using AI with member
 > information.
 
-## 7. Keeping it up to date
+## 7. Make the GitHub repository readable (for experienced users)
+
+The Home and Prompt Library pages link to
+`https://github.com/nicholaschaycomas-lab/BA-Agents` so experienced users
+can have their agents read it directly. **Right now the repository is
+private**, so colleagues (and their agents) will get a "404 / not found"
+page. Pick one:
+
+- **Make it public (simplest; agents can read it without logging in).** It
+  contains only guides and prompts, with no member or personal data. Keep it
+  that way. On GitHub: repository **Settings → General → Danger Zone →
+  Change visibility → Public**.
+- **Keep it private** and invite specific people under **Settings →
+  Collaborators**. Their agents will then need GitHub access to read it,
+  which is harder for most people.
+
+Also make sure the finished content is on the repository's **default
+branch** (merge the working branch into `main`, or set the branch with the
+content as the default), so the link opens on the right files.
+
+## 8. Keeping it up to date
 
 - The source of truth is the GitHub repository (`site-pages/` and
   `prompts/`). Edit there, then re-paste into Sites and re-upload to Drive.

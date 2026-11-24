@@ -64,4 +64,16 @@ Either works with everything on this site. If you're only going to try one:
 
 Many people end up using both.
 
+### Already comfortable with AI agents?
+
+Everything on this site, including all the prompts, also lives in a GitHub
+repository:
+**https://github.com/nicholaschaycomas-lab/BA-Agents**
+
+You can point your agent (Claude Code, Cowork, or Codex, on a **paid**
+plan) straight at it. See the end of the **Prompt Library** page for a
+ready-made prompt.
+
+[BUTTON: View the repository → https://github.com/nicholaschaycomas-lab/BA-Agents]
+
 *Questions or something not working? Contact: [your name / email].*

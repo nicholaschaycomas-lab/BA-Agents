@@ -4,6 +4,8 @@ A beginner-friendly guide and prompt library to help union business agents
 and representatives set up **ChatGPT** and **Claude** and use them for real
 work, built for sharing on a login-restricted **Google Site**.
 
+> **AI agents:** start with [`AGENTS.md`](AGENTS.md).
+
 ## What's here
 
 | Folder | What it is |
