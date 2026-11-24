@@ -10,7 +10,7 @@ work, built for sharing on a login-restricted **Google Site**.
 
 | Folder | What it is |
 |---|---|
-| `site-pages/` | **Google Sites build kit**: the text for each page of the site. Start with `00-HOW-TO-BUILD-THE-GOOGLE-SITE.md`. |
+| `site-pages/` | **Google Sites build kit**: the text for each page of the site. Start with `00-HOW-TO-BUILD-THE-GOOGLE-SITE.md`, or paste `00b-BUILD-THE-SITE-WITH-AN-AGENT.md` into a browser agent to have it built for you. |
 | `prompts/` | **Copy-and-paste prompts** for Claude Cowork / Claude Code / ChatGPT Codex. |
 
 ### Site pages
