@@ -29,6 +29,28 @@ work, built for sharing on a login-restricted **Google Site**.
 - `03-setup-llm-wiki.md`: sets up a Karpathy-style "LLM Wiki" (raw sources → AI-maintained wiki → schema in `CLAUDE.md`/`AGENTS.md`)
 - `_SHARED-coworking-rules.md`: the "not technical / interview me first / small steps / never delete" block that's embedded at the top of every prompt. Edit it here, then copy the changes into each prompt.
 
+## Maintainer tools: MCP servers
+
+`.mcp.json` sets up these MCP servers for anyone working on this repo in
+Claude Code. They're tools for maintaining the guide, not something union
+reps need. Claude Code asks you to approve them the first time you open
+the project (or run `/mcp`).
+
+| Server | What it's for | Needs |
+|---|---|---|
+| `context7` | Up-to-date library/API docs | optional `CONTEXT7_API_KEY` (higher rate limits) |
+| `playwright` | Browser automation and testing | nothing |
+| `chrome-devtools` | Drive and inspect a local Chrome | Chrome installed |
+| `firecrawl` | Web scraping/crawling | `FIRECRAWL_API_KEY` |
+| `github` | GitHub repos, issues, PRs (GitHub's hosted server) | `GITHUB_PERSONAL_ACCESS_TOKEN` |
+| `serena` | Semantic code navigation and editing (`.serena/` holds its project config) | `uv` installed |
+| `dbhub` | SQL database access | `DBHUB_DSN` (defaults to an empty in-memory SQLite) |
+| `shadcn` | shadcn/ui component registry | nothing |
+| `task-master-ai` | Task planning from a PRD | at least one of `ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `PERPLEXITY_API_KEY` (paid accounts) |
+
+Set keys as environment variables in your shell, never in `.mcp.json`. The
+config reads them with `${VAR}` placeholders, so no secrets are committed.
+
 ## Shared folder layout
 
 Every page and prompt assumes the same sandbox inside the user's union OneDrive:
