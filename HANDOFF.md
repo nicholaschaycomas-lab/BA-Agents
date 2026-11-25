@@ -25,17 +25,9 @@ Everything below is committed and pushed.
   `.md` file are new.
 - New Docs uploaded: `09 - Field Guide`, and updated copies of `00`, `00b`,
   `01`, and `07`.
-- **Still to do:** trash the outdated duplicates. The trash step was
-  interrupted before any file was moved. Old IDs:
-  - Site Page Text: 00 `1BBp6fjKER4xclLCVFHIvRD88WW-6BrEWtuFtbQPwG0Q`,
-    00b `10xU8RBQGiM1JfhAkLGglES1gF6Cb_YgjkXDAEwSNiv0`,
-    01 `135gqDAv3P1OpsbXqSNB0PtaNbXMDlMmJH37casZTQ3Q`,
-    07 `1H5ZcR4pXfFLsMtqJ8llT3ynmUYmGqvZlDd9xoH46DkM`
-  - AI Prompt Library .md: 01 `1Dl2RhDjH-uWemi5pjKy_bTUfEGfEiRnT`,
-    02 `1SYMqMB8Dairz4E_KQ-K2SJTdMYTXqN2A`,
-    03 `1Kmz5g-vYOVSfeyS4oZLA878FDvrHjryK`
-  - Until then, each of those folders has two files with the same name. The
-    newer one (created 2026-11-25) is current.
+- Outdated duplicates (4 page Docs, 3 `.md` files dated 2026-11-24) were
+  moved to Drive's trash on 2026-11-25. Each folder now has one current copy
+  of every file.
 
 ## Next steps for the owner
 1. Tell Codex (building the Google Site) to add the **Field Guide** page
