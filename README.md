@@ -11,7 +11,9 @@ work, built for sharing on a login-restricted **Google Site**.
 | Folder | What it is |
 |---|---|
 | `site-pages/` | **Google Sites build kit**: the text for each page of the site. Start with `00-HOW-TO-BUILD-THE-GOOGLE-SITE.md`, or paste `00b-BUILD-THE-SITE-WITH-AN-AGENT.md` into a browser agent to have it built for you. |
-| `prompts/` | **Copy-and-paste prompts** for Claude Cowork / Claude Code / ChatGPT Codex. |
+| `prompts/` | **Copy-and-paste prompts** for Claude Cowork / Claude Code / ChatGPT Codex. Generated, don't edit directly (see below). |
+| `prompts-src/` | Prompt sources plus `build.py`, which inserts the shared co-working rules into each prompt and builds the Field Guide site page. |
+| `reference/` | `FIELD-GUIDE.md`: known problems and safeguards. Every prompt tells the agent to read it. |
 
 ### Site pages
 1. `01-home.md`: overview and "start here"
@@ -22,12 +24,16 @@ work, built for sharing on a login-restricted **Google Site**.
 6. `06-power-automate-email-export.md`: flow that saves every new email as `.eml`
 7. `07-prompt-library.md`: descriptions and links for each prompt
 8. `08-tips-working-with-ai.md`: how to co-work with AI effectively
+9. `09-field-guide.md`: the Field Guide (generated from `reference/FIELD-GUIDE.md`)
 
 ### Prompts
 - `01-export-outlook-emails.md`: one-time export of existing Outlook email
 - `02-export-texts-and-call-logs.md`: interview-driven setup for ongoing text and call log export (iPhone/Android)
-- `03-setup-llm-wiki.md`: sets up a Karpathy-style "LLM Wiki" (raw sources → AI-maintained wiki → schema in `CLAUDE.md`/`AGENTS.md`)
-- `_SHARED-coworking-rules.md`: the "not technical / interview me first / small steps / never delete" block that's embedded at the top of every prompt. Edit it here, then copy the changes into each prompt.
+- `03-setup-llm-wiki.md`: sets up a Karpathy-style "LLM Wiki" (raw sources → AI-maintained wiki → schema in `CLAUDE.md`/`AGENTS.md`), with cited and labeled claims, document-status checks, key dates and deadlines, case timelines, and session handoffs
+- `04-build-communications-index.md`: one searchable, self-updating index of email, texts, and calls, with optional discipline-lead screening, case links, and personal-line exclusion
+- `_SHARED-coworking-rules.md`: the "not technical / interview me first / small steps / never delete / paid AI only / read the Field Guide" block that's embedded at the top of every prompt.
+
+**Editing prompts:** edit `prompts-src/0*.md` (or `_SHARED-coworking-rules.md`, or `reference/FIELD-GUIDE.md`), then run `python prompts-src/build.py`. Don't edit `prompts/0*.md` or `site-pages/09-field-guide.md` directly; they're overwritten by the build.
 
 ## Maintainer tools: MCP servers
 
@@ -57,12 +63,14 @@ Every page and prompt assumes the same sandbox inside the user's union OneDrive:
 
 ```
 AI-Workspace/
-  CLAUDE.md, AGENTS.md, index.md, log.md   ← created by the LLM Wiki prompt
+  CLAUDE.md, AGENTS.md, HANDOFF.md, log.md ← created by the LLM Wiki prompt
   raw/
     email/inbox/    ← Power Automate (new emails)
     email/sent/     ← Power Automate (sent emails)
     email/history/  ← one-time export prompt
     texts/  calls/  ← texts & call logs prompt
     documents/  notes/
-  wiki/             ← AI-maintained pages
+  wiki/             ← AI-maintained pages (cases, deadlines, decisions, …)
+  backups/
+(outside OneDrive)  AI-Index/  ← live communications database (Prompt 4, FG-4)
 ```

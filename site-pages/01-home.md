@@ -18,6 +18,7 @@ follow steps, you can do this.
 - **Have your emails saved automatically** to a private folder the AI can
   read.
 - **Keep a running copy of your texts and call logs** in the same folder.
+- **Search all your emails, texts, and calls in one place.**
 - **Build a personal "LLM Wiki"**, an organized notebook that the AI
   writes and keeps up to date for you, about your members, cases,
   employers, and contract articles.
@@ -43,6 +44,7 @@ follow steps, you can do this.
 | 4 | **Auto-Save Your Emails**: a Power Automate flow, set it and forget it | 20 min |
 | 5 | **Prompt Library**: copy and paste these into your AI | ongoing |
 | 6 | **Tips: Working With AI**: how to get good results | 5 min |
+| 7 | **Field Guide**: what to do when something stops working (your AI reads it for you) | as needed |
 
 [BUTTON: Start with "Before You Start" → Before You Start page]
 

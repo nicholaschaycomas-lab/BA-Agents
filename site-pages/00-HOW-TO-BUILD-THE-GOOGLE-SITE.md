@@ -34,6 +34,7 @@ order:
 | 6 | Auto-Save Your Emails (Power Automate) | `06-power-automate-email-export.md` |
 | 7 | Prompt Library | `07-prompt-library.md` |
 | 8 | Tips: Working With AI | `08-tips-working-with-ai.md` |
+| 9 | Field Guide | `09-field-guide.md` |
 
 ## 3. Paste the content
 
@@ -62,7 +63,7 @@ you've added the element.
 ## 4. Put the prompt files in Google Drive and link them
 
 1. In Google Drive, create a folder: **AI Prompt Library**.
-2. Upload the three prompt `.md` files from the `prompts/` folder (the
+2. Upload the four prompt `.md` files from the `prompts/` folder (the
    `_SHARED-coworking-rules.md` file is optional; it's for editing).
 3. For easy copying, also keep a **Google Doc** version of each prompt. On
    a Google Doc, colleagues can press **Ctrl+A** then **Ctrl+C** to copy it all.

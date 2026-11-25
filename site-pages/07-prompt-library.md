@@ -58,10 +58,19 @@ it sets up the simplest weekly routine instead.
 
 **What it does:** builds the system I use. The AI reads your emails, texts,
 contracts, and notes, and **writes and maintains an organized set of notes
-for you**: pages for members, cases/grievances, employers, contract
-articles, meetings, and deadlines, all linked together. Then you can just ask
-questions like *"What's the status of every open grievance at the
-warehouse?"* or *"Prep me for Thursday's labor-management meeting."*
+for you**: pages for cases/grievances, employers, contracts, people,
+meetings, and deadlines, all linked together, with every fact traced back to
+its source. Then you can just ask questions like *"What's the status of
+every open grievance at the warehouse?"* or *"Prep me for Thursday's
+labor-management meeting."*
+
+It's also built to:
+- **track contract key dates and grievance deadlines** (with an optional
+  calendar file for Outlook), checking how each deadline is counted;
+- keep a **case file and dated timeline for each grievance**, and draft the
+  next step for you to review (it never sends or files anything);
+- **pick up where you left off**: it keeps a handoff note so any new AI
+  session can continue your work.
 
 This is based on a method described by AI researcher **Andrej Karpathy**:
 rather than searching raw files every time, the AI keeps a living wiki
@@ -70,14 +79,49 @@ that gets smarter each time you add something.
 **When to use it:** after you have some files in your AI Workspace
 (even just your contract PDF is enough to start).
 
-**Time:** 30–60 minutes for the first session.
+**Time:** 45–90 minutes for the first session.
 
 **After setup, just say:**
 - *"Ingest the new files."* (adds new emails/texts/docs to the wiki)
 - *"[Any question about your work]"* (answers from your wiki, with sources)
-- *"Run a health check."* (finds contradictions, stale info, missed deadlines)
+- *"Open a case for…"* / *"Build the timeline for…"* / *"Draft the Step 1
+  grievance for…"*
+- *"What deadlines are coming up?"*
+- *"Run a health check."* (finds missed deadlines, contradictions, stale info)
 
 [BUTTON: Open prompt: Set up my LLM Wiki → (Google Doc link)]
+
+---
+
+## 🔎 4. Build a searchable index of my emails, texts, and calls
+
+**What it does:** turns the email, text, and call files you've been saving
+into **one searchable index** that updates itself on a schedule. Ask
+things like *"Show me every email, text, and call with the plant manager in
+October"* and get results that link back to the originals. Options:
+flagging possible discipline notices from company email addresses for you
+to review, linking messages to a case, and leaving your personal phone line
+out.
+
+**When to use it:** after Prompts 1 and 2 are saving your emails, texts,
+and calls. Needs an agent that can run commands on your computer (Claude
+Code, Cowork, or Codex). A plain chat won't work.
+
+**Time:** 1–2 hours, across one or two sessions.
+
+[BUTTON: Open prompt: Build my communications index → (Google Doc link)]
+
+---
+
+## 🧰 The Field Guide (your agent reads this for you)
+
+Every prompt tells your AI to read the **Field Guide** before it builds or
+fixes anything automatic. It's a list of real problems and how to avoid
+them, like moved folders breaking schedules or phone backup apps changing
+their file format. **If something stops working**, open the Field Guide
+page and use the "Something stopped working?" prompt at the top.
+
+[BUTTON: Open the Field Guide → Field Guide page]
 
 ---
 
@@ -86,9 +130,11 @@ that gets smarter each time you add something.
 1. **Auto-Save Your Emails** (Power Automate page)
 2. Prompt 1: **Export my Outlook emails** (your history)
 3. Prompt 2: **Texts and call logs**
-4. Prompt 3: **LLM Wiki**, which brings it all together
+4. Prompt 4: **Communications index** (makes it all searchable)
+5. Prompt 3: **LLM Wiki**, which brings it all together
 
 You can do Prompt 3 first with just a few documents, and add the rest later.
+Prompt 4 is optional but makes the wiki much faster with large mailboxes.
 
 ---
 
@@ -105,8 +151,9 @@ folder and paste this:
 > Read the GitHub repository https://github.com/nicholaschaycomas-lab/BA-Agents,
 > starting with `AGENTS.md`, then `README.md` and
 > `prompts/_SHARED-coworking-rules.md`. Follow those rules. Then ask me which
-> workflow I want to set up (Outlook email export, texts and call logs, or
-> the LLM Wiki) and follow the matching prompt in `prompts/`. Don't change
+> workflow I want to set up (Outlook email export, texts and call logs,
+> communications index, or the LLM Wiki) and follow the matching prompt in
+> `prompts/`, reading `reference/FIELD-GUIDE.md` as it directs. Don't change
 > anything in my folder until you've interviewed me and I've approved a
 > plan.
 
