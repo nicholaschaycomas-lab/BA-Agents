@@ -1,0 +1,34 @@
+[
+  {
+    "id": "outlook-email-export",
+    "file": "01-export-outlook-emails.md",
+    "title": "Export your existing Outlook email",
+    "description": "Save the Outlook messages and folders you choose in your AI Workspace so your assistant can help you find and organize them.",
+    "when": "Use this once to catch up on your existing email.",
+    "estimatedTime": "15–60 minutes"
+  },
+  {
+    "id": "texts-and-call-logs",
+    "file": "02-export-texts-and-call-logs.md",
+    "title": "Save your texts and call logs",
+    "description": "Set up a regular copy of your text messages and call history using a method that works for your phone.",
+    "when": "Have your phone handy when you set this up.",
+    "estimatedTime": "20–45 minutes"
+  },
+  {
+    "id": "case-reference",
+    "file": "03-setup-llm-wiki.md",
+    "title": "Build a case and contract reference",
+    "description": "Organize contracts, cases, and notes into a reference with links to sources, deadlines, and case timelines.",
+    "when": "Start when you have a contract or a few files in your AI Workspace.",
+    "estimatedTime": "45–90 minutes for the first session"
+  },
+  {
+    "id": "communications-index",
+    "file": "04-build-communications-index.md",
+    "title": "Build a searchable communications index",
+    "description": "Search saved email, texts, and calls together and follow links back to the original messages.",
+    "when": "Use after you are saving your email, texts, and calls.",
+    "estimatedTime": "1–2 hours across one or two sessions"
+  }
+]
