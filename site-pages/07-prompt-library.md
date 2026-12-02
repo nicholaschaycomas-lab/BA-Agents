@@ -1,7 +1,7 @@
 # Prompt Library
 
-These are ready-made instructions you **copy and paste** into Claude
-(Cowork or Claude Code) or ChatGPT (Codex). Each one:
+These are ready-made instructions you **copy and paste** into Claude Code
+or ChatGPT Codex. Each one:
 
 - tells the AI that **you're not technical** and need clear, step-by-step
   help,
@@ -15,8 +15,9 @@ These are ready-made instructions you **copy and paste** into Claude
 1. Click the button to open the prompt.
 2. Select all of it (**Ctrl+A** on Windows / **Cmd+A** on Mac), then copy it
    (**Ctrl+C** / **Cmd+C**).
-3. Open Claude **Cowork** (or Claude Code, or ChatGPT **Codex**), **signed
-   in to your paid account**, with your **AI-Workspace** folder selected.
+3. Open **Claude Code** (the Code tab in the Claude app) or **ChatGPT
+   Codex**, **signed in to your paid account**, with your **AI-Workspace**
+   folder selected.
    Never paste these into a free AI service.
 4. Paste it (**Ctrl+V** / **Cmd+V**) as your first message and press Enter.
 5. Answer the AI's questions. You can stop anytime and continue later.
@@ -105,7 +106,7 @@ out.
 
 **When to use it:** after Prompts 1 and 2 are saving your emails, texts,
 and calls. Needs an agent that can run commands on your computer (Claude
-Code, Cowork, or Codex). A plain chat won't work.
+Code or Codex). A plain chat won't work.
 
 **Time:** 1–2 hours, across one or two sessions.
 
@@ -145,7 +146,7 @@ All of these prompts and pages live in one GitHub repository:
 **https://github.com/nicholaschaycomas-lab/BA-Agents**
 
 If you're comfortable with agents, skip the copy-paste: open your agent
-(Claude Code, Cowork, or Codex, **paid plan**) in your AI-Workspace
+(Claude Code or Codex, **paid plan**) in your AI-Workspace
 folder and paste this:
 
 > Read the GitHub repository https://github.com/nicholaschaycomas-lab/BA-Agents,

@@ -64,8 +64,8 @@ right-click **AI-Workspace** → **Always keep on this device**.
 
 ## Step 4. Point your AI at it
 
-- **Claude Cowork:** choose **AI-Workspace** when it asks for a folder.
-- **Claude Code:** open the AI-Workspace folder, then start Claude Code there.
+- **Claude Code:** in the Claude app's **Code** tab, choose **AI-Workspace**
+  as the folder.
 - **ChatGPT Codex:** choose **AI-Workspace** as the project/folder.
 
 Always choose **AI-Workspace** itself. Don't pick your whole OneDrive or

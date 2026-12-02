@@ -1,42 +1,37 @@
-# Handoff: project state (2026-11-25)
+# Handoff: project state (2026-12-02)
 
 Branch `claude/ai-adoption-guide-agents-xqlslp` (the repo's only branch).
-Everything below is committed and pushed.
 
-## Done in the last session
-- **Prompt 3 (LLM Wiki) upgraded** with the owner's Teamsters Wiki rules:
-  cited and labeled claims (Source says / Inference / Open question),
-  document-status checks, decisions and questions-for-me logs, leads vs.
-  findings, DRAFT-only outputs, and a definition of "done". Built-in goals:
-  key dates and deadlines (with .ics export), case files with timelines,
-  `HANDOFF.md` for picking up between sessions.
-- **Prompt 4 (communications index)** added: searchable, scheduled index of
-  email, texts, and calls; optional discipline-lead screening, case links,
-  personal-line exclusion.
-- **Field Guide** (`reference/FIELD-GUIDE.md`, FG-1 to FG-13) added. Shared
-  rule 11 sends every prompt's agent to it. Site page
-  `site-pages/09-field-guide.md` is generated from it.
-- `prompts-src/` plus `build.py`: edit the sources, then run
-  `python prompts-src/build.py`.
-- Owner chose to **skip** the grievance intake form prompt for now.
+## Done this session
+- Reviewed the BA AI Kit plan (v3) and applied Chay's answers as **v4** in
+  `kit/PLAN.md`. Decisions are Chay's; the text awaits Chay's read-through.
+  When approved, copy it over `plans/one-paste-setup-plan.md` in the
+  website project (the repo's `website/plans/` file is a read-only snapshot).
+- **Claude Code or Codex only:** removed Cowork from the four prompt sources,
+  the README, and site pages 01, 03, 04, 05 and 07 (the source handoff in
+  `website/content/PUBLISHING.md`). Page 03 now sets up Claude Code through
+  the Code tab in the Claude app, with no terminal install. Prompts rebuilt;
+  only their opening instructions changed.
+- **Cloudflare site:** removed the obsolete Google Sites build guides
+  (`site-pages/00-*.md`, `00b-*.md`); README updated.
+- `prompts-src/build.py` now builds any numbered prompt (05, 06, 10 and up),
+  as `PUBLISHING.md` asked before workflow 10.
 
-## Google Drive ("AI for Union Reps - Site Kit")
-- Prompt 1–3 Docs were **updated in place** (same links). Prompt 4 Doc and
-  `.md` file are new.
-- New Docs uploaded: `09 - Field Guide`, and updated copies of `00`, `00b`,
-  `01`, and `07`.
-- Outdated duplicates (4 page Docs, 3 `.md` files dated 2026-11-24) were
-  moved to Drive's trash on 2026-11-25. Each folder now has one current copy
-  of every file.
+## For the website agent (Codex)
+- Prepare the preview from this branch's latest commit (the one that adds
+  `kit/PLAN.md`). The catalog's four workflows and the Field Guide are
+  unchanged except for the opening instructions noted above.
 
-## Next steps for the owner
-1. Tell Codex (building the Google Site) to add the **Field Guide** page
-   (Doc `09`), add **Prompt 4** to the Prompt Library page, and re-copy the
-   updated Home and Prompt Library text.
-2. Make the repo public (or the Field Guide link won't open for agents).
-   See `site-pages/00-HOW-TO-BUILD-THE-GOOGLE-SITE.md` section 7.
-3. Approve the project MCP servers in `/mcp` and set their API keys
-   (README, "Maintainer tools").
-4. Later: the grievance intake prompt, bargaining prep, scanned-contract
-   OCR, labor-law research, and the advanced multi-agent coordination
-   prompt (recommended, not yet built).
+## Open decisions for Chay (from `kit/PLAN.md`)
+1. Update path: keep the repo private (1 paste per update), make it public
+   (gate protects the site, not the content), or build a signed-in update
+   check against the gated site.
+2. P1 will answer: how Claude Code runs AI jobs unattended; whether permission
+   files apply without reopening the app.
+
+## Still pending from earlier
+- Approve the project MCP servers in `/mcp` and set their keys (README,
+  "Maintainer tools").
+- Google Drive "AI for Union Reps - Site Kit" still holds Google Sites-era
+  copies of the pages, including the two removed build guides. Not updated
+  this session.

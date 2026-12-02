@@ -4,7 +4,7 @@ ChatGPT is an AI assistant made by OpenAI. You'll use two parts of it:
 
 - **ChatGPT (chat):** for questions, drafting, and brainstorming.
 - **Codex:** OpenAI's agent that can **work with files in a folder on your
-  computer**. It's the ChatGPT equivalent of Claude's Cowork, and it's what
+  computer**. It's the ChatGPT equivalent of Claude Code, and it's what
   the prompts on this site need.
 
 > **Note on "Agent mode":** ChatGPT's *Agent* mode runs on a computer in
@@ -67,9 +67,8 @@ Workspace** page.)*
 
 [SCREENSHOT: Codex folder picker and permission setting]
 
-> **Can't install the Codex app?** There's also a terminal version (the
-> "Codex CLI"). Setup instructions are on the official Codex page. If that's
-> too much, ask a tech-savvy colleague, or use **Claude Cowork** instead.
+> **Can't install the Codex app?** Ask your local's IT contact, or use
+> **Claude Code** instead (see **Set Up Claude**).
 
 ## Step 5. Test it
 

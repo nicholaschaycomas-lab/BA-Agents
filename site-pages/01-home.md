@@ -59,10 +59,9 @@ follow steps, you can do this.
 
 Either works with everything on this site. If you're only going to try one:
 
-- **Claude (with Cowork)** is what I'd recommend for beginners who want the
-  AI to work with files on their computer.
-- **ChatGPT** is great if you already use it. For file work on your
-  computer, you'll use its **Codex** feature.
+- **Claude**: you'll use **Claude Code**, the Code tab in the Claude app.
+- **ChatGPT**: you'll use **Codex**, OpenAI's app for working with files on
+  your computer. A good pick if you already pay for ChatGPT.
 
 Many people end up using both.
 
@@ -72,7 +71,7 @@ Everything on this site, including all the prompts, also lives in a GitHub
 repository:
 **https://github.com/nicholaschaycomas-lab/BA-Agents**
 
-You can point your agent (Claude Code, Cowork, or Codex, on a **paid**
+You can point your agent (Claude Code or Codex, on a **paid**
 plan) straight at it. See the end of the **Prompt Library** page for a
 ready-made prompt.
 

@@ -1,4 +1,4 @@
-"""Rebuild prompts/0*.md from prompts-src/ and the shared co-working rules.
+"""Rebuild prompts/<NN>-*.md from prompts-src/ and the shared co-working rules.
 
 Usage (from the repository root):  python prompts-src/build.py
 
@@ -6,13 +6,16 @@ Each source file contains the line {{COWORKING_RULES}} exactly once. It is
 replaced with everything from "## How we work together" to the end of
 prompts/_SHARED-coworking-rules.md, so every prompt carries identical rules.
 """
+import re
 from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 shared = (root / "prompts" / "_SHARED-coworking-rules.md").read_text(encoding="utf-8")
 block = shared[shared.index("## How we work together"):].rstrip() + "\n"
 
-for src in sorted((root / "prompts-src").glob("0*.md")):
+# Every numbered workflow source (01-, 09-, 10-, 123-, ...), sorted by number.
+sources = [p for p in (root / "prompts-src").glob("*.md") if re.match(r"\d+-", p.name)]
+for src in sorted(sources, key=lambda p: int(p.name.split("-", 1)[0])):
     text = src.read_text(encoding="utf-8")
     if text.count("{{COWORKING_RULES}}") != 1:
         raise SystemExit(f"{src.name}: expected exactly one {{{{COWORKING_RULES}}}} line")

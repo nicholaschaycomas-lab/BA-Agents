@@ -2,8 +2,8 @@
 
 <!--
 HOW TO USE (for the human):
-1. This works best in an agent that can read and write files on your computer:
-   Claude (Cowork tab) or Claude Code, or ChatGPT Codex, on a PAID plan.
+1. Open Claude Code (the Code tab in the Claude app) or ChatGPT Codex on your
+   laptop, signed in to your PAID plan.
 2. Point the app at your AI-Workspace folder (it will ask, or there's a
    "choose folder" button).
 3. Copy EVERYTHING in this file and paste it in as your first message.

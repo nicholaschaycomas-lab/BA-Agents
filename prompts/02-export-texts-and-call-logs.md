@@ -2,7 +2,8 @@
 
 <!--
 HOW TO USE (for the human):
-1. Open Claude (Cowork tab or Claude Code) or ChatGPT (Agent/Codex) on your laptop.
+1. Open Claude Code (the Code tab in the Claude app) or ChatGPT Codex on your
+   laptop, signed in to your PAID plan.
 2. If the app asks which folder to work in, pick your AI-Workspace folder.
 3. Have your PHONE with you. You'll be tapping through settings on it.
 4. Copy EVERYTHING in this file and paste it in as your first message.

@@ -2,7 +2,8 @@
 
 A beginner-friendly guide and prompt library to help union business agents
 and representatives set up **ChatGPT** and **Claude** and use them for real
-work, built for sharing on a login-restricted **Google Site**.
+work. The website is a login-restricted Cloudflare site (free tier) built
+from this repository; see `website/` for the publishing notes.
 
 > **AI agents:** start with [`AGENTS.md`](AGENTS.md).
 
@@ -10,15 +11,17 @@ work, built for sharing on a login-restricted **Google Site**.
 
 | Folder | What it is |
 |---|---|
-| `site-pages/` | **Google Sites build kit**: the text for each page of the site. Start with `00-HOW-TO-BUILD-THE-GOOGLE-SITE.md`, or paste `00b-BUILD-THE-SITE-WITH-AN-AGENT.md` into a browser agent to have it built for you. |
-| `prompts/` | **Copy-and-paste prompts** for Claude Cowork / Claude Code / ChatGPT Codex. Generated, don't edit directly (see below). |
+| `site-pages/` | Text for each page of the website (setup guides, Power Automate, prompt library, tips, Field Guide). |
+| `kit/` | `PLAN.md`: the BA AI Kit plan (v4), a download plus one paste that sets up the whole workspace. |
+| `website/` | Copies of the website project's notes (scope, publishing runbook, workflow manifest, the BA AI Kit plan). Read-only here. |
+| `prompts/` | **Copy-and-paste prompts** for Claude Code or ChatGPT Codex. Generated, don't edit directly (see below). |
 | `prompts-src/` | Prompt sources plus `build.py`, which inserts the shared co-working rules into each prompt and builds the Field Guide site page. |
 | `reference/` | `FIELD-GUIDE.md`: known problems and safeguards. Every prompt tells the agent to read it. |
 
 ### Site pages
 1. `01-home.md`: overview and "start here"
 2. `02-before-you-start.md`: local bylaws/policies, privacy settings, trust-but-verify
-3. `03-set-up-claude.md`: account, desktop app, privacy, Cowork, optional Claude Code
+3. `03-set-up-claude.md`: account, Claude app, privacy, Claude Code
 4. `04-set-up-chatgpt.md`: account, desktop app, privacy, Codex
 5. `05-your-ai-workspace.md`: the dedicated sandbox folder (in union OneDrive)
 6. `06-power-automate-email-export.md`: flow that saves every new email as `.eml`
@@ -33,7 +36,7 @@ work, built for sharing on a login-restricted **Google Site**.
 - `04-build-communications-index.md`: one searchable, self-updating index of email, texts, and calls, with optional discipline-lead screening, case links, and personal-line exclusion
 - `_SHARED-coworking-rules.md`: the "not technical / interview me first / small steps / never delete / paid AI only / read the Field Guide" block that's embedded at the top of every prompt.
 
-**Editing prompts:** edit `prompts-src/0*.md` (or `_SHARED-coworking-rules.md`, or `reference/FIELD-GUIDE.md`), then run `python prompts-src/build.py`. Don't edit `prompts/0*.md` or `site-pages/09-field-guide.md` directly; they're overwritten by the build.
+**Editing prompts:** edit `prompts-src/<NN>-*.md` (or `_SHARED-coworking-rules.md`, or `reference/FIELD-GUIDE.md`), then run `python prompts-src/build.py`. Don't edit `prompts/<NN>-*.md` or `site-pages/09-field-guide.md` directly; they're overwritten by the build.
 
 ## Maintainer tools: MCP servers
 

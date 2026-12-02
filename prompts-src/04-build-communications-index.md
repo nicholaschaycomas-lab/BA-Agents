@@ -5,8 +5,8 @@ HOW TO USE (for the human):
 1. Do Prompts 1 and 2 first (and the Power Automate flow) so your emails,
    texts, and calls are already landing in AI-Workspace/raw/.
 2. This prompt needs an agent that can create files and run commands on
-   your computer: Claude Code (or the Code tab in the Claude desktop app),
-   Claude Cowork, or ChatGPT Codex, on a PAID plan. A plain chat can't do it.
+   your computer: Claude Code (the Code tab in the Claude app) or ChatGPT
+   Codex, on a PAID plan. A plain chat can't do it.
 3. Point the app at your AI-Workspace folder.
 4. Copy EVERYTHING in this file and paste it in as your first message.
 5. Plan on 1–2 hours across one or two sessions.
