@@ -5,7 +5,7 @@ Branch `claude/ai-adoption-guide-agents-xqlslp` (the repo's only branch).
 ## Done this session
 - Reviewed the BA AI Kit plan (v3) and applied Chay's answers as **v4** in
   `kit/PLAN.md`. Decisions are Chay's; the text awaits Chay's read-through.
-  Chay approved copying it over the original on 2026-12-02 (see below).
+  Chay will copy it over the original in the website project himself.
 - **Claude Code or Codex only:** removed Cowork from the four prompt sources,
   the README, and site pages 01, 03, 04, 05 and 07 (the source handoff in
   `website/content/PUBLISHING.md`). Page 03 now sets up Claude Code through
@@ -28,9 +28,9 @@ Branch `claude/ai-adoption-guide-agents-xqlslp` (the repo's only branch).
   member data, credentials and private paths.
 - P1 will answer: how Claude Code runs AI jobs unattended; whether permission
   files apply without reopening the app.
-- The v4 plan still needs copying over the original in the website project
-  (`plans/one-paste-setup-plan.md` on Chay's PC). Cloud sessions can't reach
-  that folder; an agent on the PC has to do it.
+- Chay is handling two steps himself: copying v4 over the original plan in
+  the website project (`plans/one-paste-setup-plan.md` on his PC), and giving
+  Codex the content commit for the next preview.
 
 ## Still pending from earlier
 - Approve the project MCP servers in `/mcp` and set their keys (README,
