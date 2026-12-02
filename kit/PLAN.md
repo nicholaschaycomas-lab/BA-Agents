@@ -30,6 +30,7 @@
 | 12 | Rule 8 allows local models **in the kit and internal documents only**; website wording is unchanged. | Chay, 12-02 |
 | 13 | "One intake form, then run to completion" confirmed. | Chay, 12-02 |
 | 14 | New pastes are prompts 05 and 06; `prompts-src/build.py` now builds any numbered prompt (10 and up included). | Approved; done |
+| 15 | Private-vs-public repo (and the update path) deferred until after launch; site and repo public for a short test period. | Chay, 12-02 |
 
 ## 1. Goal and how we measure it
 
@@ -59,7 +60,7 @@ application. Hands-on steps outside those three are limited to web pages
 |---|---|---|
 | Before | Install the AI app, confirm the paid plan, download the kit | 0 |
 | Setup | — | **1**: "Set up my AI Workspace" |
-| Each release | Download the new kit | **1**: "Update my AI Workspace" (see the open decision in section 4) |
+| Each release | Download the new kit | **1**: "Update my AI Workspace" (may drop to 0 after launch; section 4) |
 | Something breaks | — | **0**: the installed "fix my workspace" skill |
 
 **Also tracked in testing:** typed replies (target: the intake form plus
@@ -277,13 +278,19 @@ settings) or SmartScreen.
    version in `rollback\`, replaces `app\`, migrates `config` and `data`,
    re-registers, and re-runs the tests; on failure it restores `rollback\`.
 
-   **Open decision (Chay):** v3 said updates need no paste "once the repo is
-   public", because the update skill would fetch releases from GitHub. A
-   public repo makes the kit and prompts downloadable by anyone, outside the
-   website's verified-email gate. Options: (a) keep the repo private and keep
-   1 paste per update; (b) make the repo public and accept that the gate then
-   protects the website, not the content; (c) have the update skill check the
-   gated site, which needs a per-user sign-in for the agent (new work).
+   **Deferred decision (Chay, 2026-12-02):** whether the repo stays private
+   or public, and so whether updates need a paste, is decided **after the
+   site is live**. Options then: (a) private repo, 1 paste per update; (b)
+   public repo, no paste, with the gate protecting the website but not the
+   content; (c) an update check against the gated site, which needs a
+   per-user sign-in for the agent (new work). Until then, updates use the
+   1-paste path.
+
+   **Test period (Chay, 2026-12-02):** for a short time while Chay tests with
+   a few colleagues, **both the site and the repo are public**. Everything in
+   both must stay free of member data, credentials and Chay's private paths
+   (the kit's fixtures are synthetic). The Field Guide's GitHub link works
+   for agents during this period.
 4. **Problems.** The user types "fix my workspace". The skill follows the FG-13
    order: run the health report, explain it, and fix only with the user's OK.
 
@@ -320,7 +327,7 @@ run one at a time, and Claude verifies each goal before ticking it.
 | **P6 Dry runs (second laptop)** | Fresh admin Windows user each time: Claude Code only, Codex only, both; then an update from N to N+1 | 1 paste; tests pass; typed replies, Windows approvals and time recorded; **0 Defender detections** |
 | P7 Publish | `workflows.json` entries, the kit as a gated download, preview → Chay approves → Codex publishes (`PUBLISHING.md`) | Live behind the domain gate |
 | P8 Pilot | 1–2 BAs, with Chay on call | Both done with 1 paste and no security prompts |
-| Later | Update path per the section 4 decision; Mac; add-ons (reMarkable, labor-law research MCPs) | — |
+| Later | Private-vs-public decision and update path (section 4), after launch; Mac; add-ons (reMarkable, labor-law research MCPs) | — |
 
 Left out of v1: the multi-agent board, Muse, Gemini, Grok, reMarkable OCR, the
 usage tracker, the claude.ai dashboard copy, CourtListener, GovInfo and
