@@ -13,6 +13,7 @@ from this repository; see `website/` for the publishing notes.
 |---|---|
 | `site-pages/` | Text for each page of the website (setup guides, Power Automate, prompt library, tips, Field Guide). |
 | `kit/` | `PLAN.md`: the BA AI Kit plan (v4), a download plus one paste that sets up the whole workspace. |
+| `copilot/` | Chay's Microsoft 365 Copilot set: `COPILOT-SOUL.md` (instructions) and eight skills for Local 986 work. |
 | `website/` | Copies of the website project's notes (scope, publishing runbook, workflow manifest, the BA AI Kit plan). Read-only here. |
 | `prompts/` | **Copy-and-paste prompts** for Claude Code or ChatGPT Codex. Generated, don't edit directly (see below). |
 | `prompts-src/` | Prompt sources plus `build.py`, which inserts the shared co-working rules into each prompt and builds the Field Guide site page. |
