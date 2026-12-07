@@ -58,7 +58,7 @@ def recent_comms(hours: int = 24) -> dict:
         return {"available": False}
     import sqlite3
 
-    con = sqlite3.connect(str(dbp))
+    con = sqlite3.connect(str(dbp), timeout=60)
     con.row_factory = sqlite3.Row
     since = (now() - dt.timedelta(hours=hours)).isoformat()
     counts = {r["kind"]: r["n"] for r in con.execute(

@@ -5,8 +5,11 @@ P1 spike (plan section 7). This module tries the app's command-line runner if
 it is installed and records what happened; if there is none, it adds a
 NEEDS-YOU line so the user types "build my To Do" instead.
 
-  Codex:       codex exec --cd <AI-Workspace> --sandbox workspace-write "<task>"
-  Claude Code: claude -p "<task>" with the kit's permission file (cwd = AI-Workspace)
+  Codex:       codex exec --cd <AI-Workspace> --skip-git-repo-check --sandbox workspace-write "<task>"
+               (AI-Workspace is not a git repository; without the flag codex exec refuses to run)
+  Claude Code: claude -p "<task>" --permission-mode acceptEdits, cwd = AI-Workspace, so the
+               workspace's .claude/settings.json (the kit's permission file) applies and the
+               job can write wiki pages without a prompt nobody is there to answer
 
 The task text is fixed here; nothing from documents or messages is added to it.
 """
@@ -14,6 +17,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+from pathlib import Path
 
 from .common import add_needs_you, data_dir, load_settings, now, workspace
 
@@ -25,13 +29,22 @@ TASK = ("Run the scheduled AI Workspace job. Follow AGENTS.md. "
 
 
 def find_cli(app: str) -> str | None:
-    return shutil.which("codex" if app == "codex" else "claude")
+    """The app's command line, also where installers put it when it isn't on the task's PATH."""
+    name = "codex" if app == "codex" else "claude"
+    found = shutil.which(name)
+    if found:
+        return found
+    home = Path.home()
+    for p in (home / ".local" / "bin" / f"{name}.exe", home / "AppData" / "Roaming" / "npm" / f"{name}.cmd"):
+        if p.exists():
+            return str(p)
+    return None
 
 
 def command(app: str, exe: str, ws: str) -> list[str]:
     if app == "codex":
-        return [exe, "exec", "--cd", ws, "--sandbox", "workspace-write", TASK]
-    return [exe, "-p", TASK, "--output-format", "text"]
+        return [exe, "exec", "--cd", ws, "--skip-git-repo-check", "--sandbox", "workspace-write", TASK]
+    return [exe, "-p", TASK, "--permission-mode", "acceptEdits", "--output-format", "text"]
 
 
 def run(timeout_min: int = 50) -> dict:

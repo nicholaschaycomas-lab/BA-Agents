@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Says 5 records but holds 1: the backup was still being written. -->
+<smses count="5">
+  <sms protocol="0" address="+15550100666" date="1796140000000" type="1" body="partial file" contact_name="Test" />
+</smses>

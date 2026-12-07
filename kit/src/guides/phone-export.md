@@ -5,13 +5,37 @@ reads whatever that method produces, if it lands in:
 
 - `AI-Workspace\raw\texts\` and `AI-Workspace\raw\calls\`
 
-Formats the kit reads:
+Formats the kit reads (0.2.0 reads every layout seen on Chay's PC, because
+backup apps change format without warning, FG-3):
 
-| Format | Typical source | Folder |
+| Layout | Typical source | Folder |
 |---|---|---|
-| XML with `<sms>`, `<mms>`, `<call>` records | Android backup apps such as SMS Backup & Restore, set to back up to OneDrive on a schedule | `raw\texts\`, `raw\calls\` |
-| CSV with columns `date, number, name, direction, body` | other exports, or files the AI converts | `raw\texts\` |
-| CSV with columns `date, number, name, type, duration` | call-log exports | `raw\calls\` |
+| XML `<smses>` / `<calls>` with attributes, dates in milliseconds | SMS Backup & Restore (Android), scheduled backup to OneDrive | `raw\texts\`, `raw\calls\` |
+| The same, with ISO dates and `direction` / `duration_seconds` | filtered or converted exports | `raw\texts\`, `raw\calls\` |
+| XML `<sms-log>` / `<call-log>` with child elements and `<counterpart>` | log-style exports | `raw\texts\`, `raw\calls\` |
+| CSV; headers detected (date/time, number/phone, name/contact, direction/type, body/text, duration) | iPhone export tools, other apps | `raw\texts\`, `raw\calls\` |
+
+A file in any other layout is **reported on the health page**, not skipped
+in silence. A file that says it holds more records than it does (still being
+written, or OneDrive hadn't finished) is read, kept, and read again next run.
+Files changed in the last two minutes wait for the next run. Emoji that
+Android backups write as broken character pairs are repaired on import.
+
+**Size (lesson from Chay's PC).** A full daily backup of every text, with
+pictures, grew to about 350 MB a day. In the backup app, look for settings
+that skip MMS pictures and videos, or that back up only messages since the
+last backup, and use them. The kit de-duplicates overlapping backups, so
+either way works; the health page warns when phone backups pass 5 GB. Once a
+file has been imported, it can be moved out of OneDrive to save space (the
+database keeps the records).
+
+**Two lines on one phone (dual SIM).** Each Android record carries the SIM
+slot (`sub_id`). During setup, the AI finds which slot is the personal line
+(by looking at a few of your own messages with you) and puts it in
+`phone.personal_subscription_ids`. Texts on that slot are never stored.
+Calls on the personal line are left out too unless you choose
+`phone.keep_personal_calls` (a grievance call can come in on either line:
+FG-7).
 
 **Personal line (FG-7).** Numbers and contacts listed as personal in the
 intake are never stored. To change the list, edit `phone` in

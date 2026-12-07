@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Layout C call log. Synthetic data. -->
+<call-log>
+  <call><date>2026-12-02T11:00:00+00:00</date><direction>missed</direction><counterpart>+15550100555</counterpart><duration_seconds>0</duration_seconds></call>
+  <call><date>2026-12-02T11:30:00+00:00</date><direction>outgoing</direction><counterpart>+15550100555</counterpart><duration_seconds>312</duration_seconds></call>
+</call-log>

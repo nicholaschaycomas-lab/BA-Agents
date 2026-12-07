@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- Layout B (filtered export): ISO local dates and direction words. Same first message as layout A (dedupe test). Synthetic data. -->
+<smses count="2">
+  <sms address="+15550100333" date="2026-12-01T08:00:00+00:00" direction="incoming" name="Pat Kim" body="Steward meeting moved to 4 &#55357;&#56397;" />
+  <sms address="+15550100555" date="2026-12-01T09:15:00+00:00" direction="outgoing" name="Lee Park" body="Grievance filed today" />
+</smses>

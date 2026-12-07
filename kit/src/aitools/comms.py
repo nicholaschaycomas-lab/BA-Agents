@@ -6,15 +6,22 @@ AI-Workspace/raw/ and writes only data/comms.db. Raw files are never changed
 
 Inputs:
   raw/email/**.eml                    Power Automate flow (site page 06) or drag-and-drop history
-  raw/texts/**.xml, raw/calls/**.xml  SMS Backup & Restore style XML (Android)
-  raw/calls/**.csv                    columns: date, number, name, type, duration
-  raw/texts/**.csv                    columns: date, number, name, direction, body
-  raw/calendar/*.json                 calendar snapshots (guides/calendar-flow.md)
+  raw/texts/**.xml, raw/calls/**.xml  phone backups, every layout in phone.py (A, B, C)
+  raw/calls/**.csv, raw/texts/**.csv  CSV with detected headers (date, number, name, direction/type, body, duration)
+  raw/calendar/*.ics                  a published Outlook calendar link (fetched each run) or any .ics file
+  raw/calendar/*.json                 Power Automate calendar snapshots (guides/calendar-flow.md, fallback)
   raw/transcripts/**.txt|.vtt|.srt    transcripts; audio is transcribed first if the feature is on
 
 Personal-line exclusion (Field Guide FG-7): messages and calls with any number
 or contact listed in settings phone.personal_numbers / personal_contacts are
-not stored at all.
+not stored at all. On a dual-SIM phone, phone.personal_subscription_ids marks
+the personal SIM slot. Personal calls are excluded too unless
+phone.keep_personal_calls is true.
+
+Lessons from Chay's PC (kit/LOCAL-LESSONS.md): a missing raw folder is an
+error, never an empty scan; a file that fails is retried next run and shown
+on the health page; the database lives on the local disk (WAL mode, so the
+MCP server can read while a scheduled import writes).
 """
 from __future__ import annotations
 
@@ -31,7 +38,7 @@ import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 
-from .common import data_dir, load_settings, now, read_json, run_job, workspace
+from .common import data_dir, load_settings, now, read_json, run_job, workspace, write_json
 
 DISCIPLINE_WORDS = ["discipline", "disciplinary", "suspension", "suspended", "termination", "terminated",
                     "fired", "write-up", "written warning", "final warning", "investigatory", "weingarten",
@@ -70,10 +77,29 @@ def db_path() -> Path:
     return data_dir() / "comms.db"
 
 
-def connect(path: Path | None = None) -> sqlite3.Connection:
-    con = sqlite3.connect(str(path or db_path()))
+SCHEMA_VERSION = 2
+
+
+def connect(path: Path | None = None, readonly: bool = False) -> sqlite3.Connection:
+    p = Path(path or db_path())
+    if readonly:
+        con = sqlite3.connect(p.resolve().as_uri() + "?mode=ro", uri=True, timeout=30)
+        con.row_factory = sqlite3.Row
+        return con
+    con = sqlite3.connect(str(p), timeout=60)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA busy_timeout=60000")
+    con.execute("PRAGMA journal_mode=WAL")  # readers (MCP server) never block the scheduled writer
     con.executescript(SCHEMA)
+    ver = con.execute("PRAGMA user_version").fetchone()[0]
+    if ver < 2:
+        # 0.1.0 keyed texts and calls on the raw millisecond date, so the same
+        # message in two backup layouts became two rows. Re-read phone files.
+        con.execute("DELETE FROM items WHERE kind IN ('sms','call','mms')")
+        con.execute("DELETE FROM files WHERE path LIKE '%texts%' OR path LIKE '%calls%'")
+    if ver < SCHEMA_VERSION:
+        con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
+        con.commit()
     return con
 
 
@@ -87,11 +113,23 @@ class Ctx:
         ph = settings.get("phone", {})
         self.personal_numbers = {digits(n) for n in ph.get("personal_numbers", []) if digits(n)}
         self.personal_contacts = {c.strip().lower() for c in ph.get("personal_contacts", []) if c.strip()}
+        self.personal_subs = {str(x) for x in ph.get("personal_subscription_ids", [])}
+        self.keep_personal_calls = bool(ph.get("keep_personal_calls", False))
         self.screen = bool(settings.get("features", {}).get("discipline_screen"))
 
-    def is_personal(self, number: str | None, name: str | None) -> bool:
-        return (digits(number) in self.personal_numbers and bool(digits(number))) or \
+    def is_personal(self, number: str | None, name: str | None, sub=None, numbers=None, kind: str = "sms") -> bool:
+        if kind == "call" and self.keep_personal_calls:
+            return False
+        if sub is not None and str(sub) in self.personal_subs:
+            return True
+        nums = [number] + list(numbers or [])
+        return any(digits(n) in self.personal_numbers for n in nums if digits(n)) or \
                ((name or "").strip().lower() in self.personal_contacts and bool(name))
+
+    def line(self, sub) -> str | None:
+        if not self.personal_subs or sub in (None, "", "-1"):
+            return None
+        return "personal" if str(sub) in self.personal_subs else "work"
 
     def flags(self, *texts: str | None) -> str | None:
         if not self.screen:
@@ -132,9 +170,17 @@ def _email_body(msg) -> str:
     return re.sub(r"[ \t]+", " ", text).strip()
 
 
+def _rel(path: Path, ws: Path) -> str:
+    """Path relative to AI-Workspace; files from an extra folder keep their full path."""
+    try:
+        return path.relative_to(ws).as_posix()
+    except ValueError:
+        return path.as_posix()
+
+
 def import_email(con, ctx: Ctx, path: Path, ws: Path) -> int:
     msg = email.message_from_bytes(path.read_bytes(), policy=email.policy.default)
-    mid = (msg.get("Message-ID") or "").strip() or f"file:{path.relative_to(ws).as_posix()}"
+    mid = (msg.get("Message-ID") or "").strip() or f"file:{_rel(path, ws)}"
     try:
         ts = parsedate_to_datetime(msg.get("Date")).isoformat() if msg.get("Date") else None
     except (TypeError, ValueError):
@@ -146,96 +192,59 @@ def import_email(con, ctx: Ctx, path: Path, ws: Path) -> int:
     subject = str(msg.get("Subject", ""))
     upsert(con, kind="email", key=f"email:{mid}", ts=ts, contact=to if direction == "out" else sender,
            direction=direction, subject=subject, body=body[:20000],
-           source_path=path.relative_to(ws).as_posix(), lead_flags=ctx.flags(subject, body))
+           source_path=_rel(path, ws), lead_flags=ctx.flags(subject, body))
     return 1
 
 
 # ---------- texts and calls ----------
-def _ms_to_iso(ms: str | None) -> str | None:
-    try:
-        return dt.datetime.fromtimestamp(int(ms) / 1000, dt.timezone.utc).astimezone().isoformat()
-    except (TypeError, ValueError):
-        return None
+class PartialFile(Exception):
+    """The backup file is incomplete (still being written or synced); retry next run."""
 
 
-CALL_TYPES = {"1": "in", "2": "out", "3": "missed", "4": "voicemail", "5": "rejected", "6": "blocked"}
+def _phone_row(con, ctx: Ctx, rec: dict, rel: str) -> bool:
+    kind = rec["kind"]
+    if ctx.is_personal(rec["number"], rec["name"], rec["sub"], rec["numbers"], kind="call" if kind == "call" else "sms"):
+        return False
+    t = rec["time"].astimezone()
+    epoch = int(rec["time"].timestamp())  # whole seconds: the same message in two layouts gets one key
+    num = digits(rec["number"]) or rec["number"]
+    name = rec["name"]
+    if not name and num:
+        r = con.execute("SELECT contact FROM items WHERE kind IN ('sms','call') AND contact LIKE ? AND contact NOT LIKE ? "
+                        "ORDER BY ts DESC LIMIT 1", (f"%{num[-7:]}", f"{num[-7:]}%")).fetchone()
+        if r:
+            name = r["contact"].rsplit(" ", 1)[0]
+    contact = f"{name} {rec['number']}".strip()
+    line = ctx.line(rec["sub"])
+    if kind == "call":
+        dur = rec["duration"] or "?"
+        body = f"duration {dur} s" + (f"; {line} line" if line else "")
+        upsert(con, kind="call", key=f"call:{num}:{epoch}", ts=t.isoformat(), contact=contact,
+               direction=rec["direction"], body=body, source_path=rel)
+    else:
+        body = rec["body"] or ""
+        upsert(con, kind="sms", key=f"{kind}:{num}:{epoch}:{rec['direction']}", ts=t.isoformat(), contact=contact,
+               direction=rec["direction"], subject=None, body=body, source_path=rel, lead_flags=ctx.flags(body))
+    return True
 
 
 def import_phone_xml(con, ctx: Ctx, path: Path, ws: Path) -> int:
-    n = 0
+    from .phone import read_xml
+
     rel = path.relative_to(ws).as_posix()
-    for _, el in ET.iterparse(str(path), events=("end",)):
-        tag = el.tag
-        if tag == "sms":
-            num, name = el.get("address"), el.get("contact_name")
-            if not ctx.is_personal(num, name):
-                body = el.get("body") or ""
-                ts = _ms_to_iso(el.get("date"))
-                direction = "in" if el.get("type") == "1" else "out"
-                upsert(con, kind="sms", key=f"sms:{digits(num)}:{el.get('date')}:{direction}", ts=ts,
-                       contact=f"{name or ''} {num or ''}".strip(), direction=direction, subject=None,
-                       body=body, source_path=rel, lead_flags=ctx.flags(body))
-                n += 1
-            el.clear()
-        elif tag == "mms":
-            num, name = el.get("address"), el.get("contact_name")
-            if not ctx.is_personal(num, name):
-                texts = [p.get("text") for p in el.iter("part") if p.get("ct") == "text/plain" and p.get("text")]
-                body = "\n".join(texts)
-                direction = "in" if el.get("msg_box") == "1" else "out"
-                date = el.get("date")
-                upsert(con, kind="sms", key=f"mms:{digits(num)}:{date}:{direction}", ts=_ms_to_iso(date),
-                       contact=f"{name or ''} {num or ''}".strip(), direction=direction, body=body,
-                       source_path=rel, lead_flags=ctx.flags(body))
-                n += 1
-            el.clear()
-        elif tag == "call":
-            num, name = el.get("number"), el.get("contact_name")
-            if not ctx.is_personal(num, name):
-                direction = CALL_TYPES.get(el.get("type") or "", "unknown")
-                upsert(con, kind="call", key=f"call:{digits(num)}:{el.get('date')}", ts=_ms_to_iso(el.get("date")),
-                       contact=f"{name or ''} {num or ''}".strip(), direction=direction,
-                       body=f"duration {el.get('duration') or '?'} s", source_path=rel)
-                n += 1
-            el.clear()
+    stats: dict = {}
+    n = sum(1 for rec in read_xml(path, stats) if _phone_row(con, ctx, rec, rel))
+    if stats.get("expected") is not None and stats["expected"] != stats.get("seen"):
+        con.commit()  # keep what was read; the file is retried next run
+        raise PartialFile(f"file says {stats['expected']} records but holds {stats.get('seen')}; will retry next run")
     return n
-
-
-def _parse_local(s: str) -> str | None:
-    s = (s or "").strip()
-    for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d %H:%M", "%Y-%m-%dT%H:%M:%S", "%m/%d/%Y %I:%M %p", "%m/%d/%Y %H:%M"):
-        try:
-            return dt.datetime.strptime(s, fmt).astimezone().isoformat()
-        except ValueError:
-            continue
-    try:
-        return dt.datetime.fromisoformat(s).isoformat()
-    except ValueError:
-        return None
 
 
 def import_phone_csv(con, ctx: Ctx, path: Path, ws: Path, kind: str) -> int:
-    n = 0
+    from .phone import read_csv
+
     rel = path.relative_to(ws).as_posix()
-    with open(path, newline="", encoding="utf-8-sig") as f:
-        for row in csv.DictReader(f):
-            row = {(k or "").strip().lower(): (v or "").strip() for k, v in row.items()}
-            num, name = row.get("number"), row.get("name")
-            if ctx.is_personal(num, name):
-                continue
-            ts = _parse_local(row.get("date", ""))
-            if kind == "call":
-                upsert(con, kind="call", key=f"call:{digits(num)}:{ts}", ts=ts, contact=f"{name or ''} {num or ''}".strip(),
-                       direction=(row.get("type") or "unknown").lower(), body=f"duration {row.get('duration') or '?'}",
-                       source_path=rel)
-            else:
-                body = row.get("body", "")
-                direction = (row.get("direction") or "unknown").lower()
-                upsert(con, kind="sms", key=f"sms:{digits(num)}:{ts}:{direction}", ts=ts,
-                       contact=f"{name or ''} {num or ''}".strip(), direction=direction, body=body,
-                       source_path=rel, lead_flags=ctx.flags(body))
-            n += 1
-    return n
+    return sum(1 for rec in read_csv(path, kind) if _phone_row(con, ctx, rec, rel))
 
 
 # ---------- calendar ----------
@@ -381,9 +390,81 @@ def link_cases(con, ws: Path) -> int:
     return n
 
 
+RAW_SUBS = ("email", "texts", "calls", "calendar", "transcripts")
+SETTLE_SECONDS = 120  # a file changed this recently may still be arriving (phone app, OneDrive)
+
+
+def fetch_calendar_links(settings: dict, ws: Path) -> list[str]:
+    """Download each published calendar link to raw/calendar/feed-<n>.ics."""
+    import urllib.request
+
+    errors = []
+    folder = ws / "raw" / "calendar"
+    for i, url in enumerate(settings.get("calendar", {}).get("ics_urls", []) or [], start=1):
+        url = (url or "").strip().replace("webcal://", "https://", 1)
+        if not url:
+            continue
+        target = folder / f"feed-{i}.ics"
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "BA-AI-Kit calendar sync"})
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                body = resp.read()
+            if b"BEGIN:VCALENDAR" not in body[:4000]:
+                errors.append(f"calendar link {i} did not return a calendar (was it unpublished or reset?)")
+                continue
+            folder.mkdir(parents=True, exist_ok=True)
+            tmp = target.with_name(target.name + ".part")
+            tmp.write_bytes(body)
+            tmp.replace(target)
+        except Exception as e:  # noqa: BLE001
+            errors.append(f"calendar link {i} could not be fetched: {type(e).__name__}: {e}")
+    return errors
+
+
+def import_calendar_ics(con, path: Path, ws: Path, settings: dict) -> dict:
+    """One .ics file. A fetched link (feed-<n>.ics) is a complete view of its
+    window, so events gone from it are marked removed (never deleted), with
+    the same guard as complete JSON snapshots."""
+    from . import ics
+
+    cal = settings.get("calendar", {})
+    nowu = dt.datetime.now(dt.timezone.utc)
+    window = (nowu - dt.timedelta(days=int(cal.get("days_back", 30))), nowu + dt.timedelta(days=int(cal.get("days_ahead", 180))))
+    zone = ics.get_zone(settings.get("timezone")) if settings.get("timezone") else None
+    rel = path.relative_to(ws).as_posix()
+    seen, starts = set(), []
+    for ev in ics.events(path.read_text(encoding="utf-8", errors="replace"), window, zone):
+        key = f"cal:{ev['uid']}:{ics.iso_utc(ev['occurrence'])}"
+        seen.add(key)
+        starts.append(ev["start"])
+        upsert(con, kind="calendar", key=key, ts=ics.iso_utc(ev["start"]), end_ts=ics.iso_utc(ev["end"]), tz="UTC",
+               contact=ev["organizer"] or None, subject=ev["summary"], body=ev["description"][:5000],
+               location=ev["location"], source_path=rel, removed=1 if ev["cancelled"] else 0,
+               removed_at=now().isoformat(timespec="seconds") if ev["cancelled"] else None)
+    removed, held = 0, 0
+    if path.name.startswith("feed-"):
+        rows = con.execute("SELECT id, key, ts FROM items WHERE kind='calendar' AND removed=0 AND source_path=?", (rel,)).fetchall()
+        # Only judge removals inside the span the link actually covers: Exchange limits how
+        # far back and ahead a published calendar goes, and that limit is set by the tenant.
+        if not starts:
+            return {"events": 0, "removed": 0, "held": 0}
+        lo = ics.iso_utc(max(window[0], min(starts)))
+        hi = ics.iso_utc(min(window[1], max(starts)))
+        inside = [r for r in rows if r["ts"] and lo <= r["ts"] <= hi]
+        gone = [r["id"] for r in inside if r["key"] not in seen]
+        if len(gone) > max(5, len(inside) // 4):
+            held = len(gone)
+        else:
+            for rid in gone:
+                con.execute("UPDATE items SET removed=1, removed_at=? WHERE id=?", (now().isoformat(timespec="seconds"), rid))
+            removed = len(gone)
+    return {"events": len(seen), "removed": removed, "held": held}
+
+
 def update(full: bool = False) -> dict:
     ws = workspace()
-    ctx = Ctx(load_settings())
+    settings = load_settings()
+    ctx = Ctx(settings)
     con = connect()
     if full:  # apply the current personal-line list to what is already stored (FG-7)
         for n in ctx.personal_numbers:
@@ -391,48 +472,82 @@ def update(full: bool = False) -> dict:
         for c in ctx.personal_contacts:
             con.execute("DELETE FROM items WHERE kind IN ('sms','call') AND lower(contact) LIKE ?", (f"{c}%",))
         con.commit()
-    counts = {"email": 0, "sms": 0, "call": 0, "calendar": 0, "transcript": 0, "skipped": 0, "errors": []}
+    counts = {"email": 0, "sms": 0, "call": 0, "calendar": 0, "transcript": 0, "skipped": 0, "waiting": 0,
+              "errors": [], "warnings": []}
     raw = ws / "raw"
+    # A configured folder that is missing is an error, never an empty scan:
+    # on Chay's PC a moved folder went unnoticed for two weeks (FG-2).
+    for sub in RAW_SUBS:
+        if not (raw / sub).is_dir():
+            counts["errors"].append(f"folder missing: raw/{sub} (was it moved or renamed? FG-2)")
+    extra_email = [Path(p) for p in settings.get("email", {}).get("extra_folders", []) or []]
+    for p in extra_email:
+        if not p.is_dir():
+            counts["errors"].append(f"email folder in settings is missing: {p} (FG-2)")
+    fresh = now().timestamp() - SETTLE_SECONDS
 
-    def files(sub: str, exts: tuple[str, ...]):
-        d = raw / sub
-        if not d.exists():
+    def files(folder: Path, exts: tuple[str, ...], settle: bool = False):
+        if not folder.is_dir():
             return []
-        return sorted(p for p in d.rglob("*") if p.is_file() and p.suffix.lower() in exts and (full or _changed(con, p)))
+        out = []
+        for p in sorted(folder.rglob("*")):
+            if not p.is_file() or p.suffix.lower() not in exts or not (full or _changed(con, p)):
+                continue
+            if settle and p.stat().st_mtime > fresh:
+                counts["waiting"] += 1  # still arriving; next run
+                continue
+            out.append(p)
+        return out
 
-    jobs = [("email", ("email",), (".eml",)), ("phone", ("texts", "calls"), (".xml", ".csv"))]
-    for name, subs, exts in jobs:
-        for sub in subs:
-            for p in files(sub, exts):
-                try:
-                    if name == "email":
-                        counts["email"] += import_email(con, ctx, p, ws)
-                    elif p.suffix.lower() == ".xml":
-                        k = import_phone_xml(con, ctx, p, ws)
-                        counts["sms" if sub == "texts" else "call"] += k
-                    else:
-                        counts["call" if sub == "calls" else "sms"] += import_phone_csv(con, ctx, p, ws, "call" if sub == "calls" else "sms")
-                    _mark(con, p)
-                except Exception as e:  # noqa: BLE001
-                    counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
+    for folder in [raw / "email"] + [p for p in extra_email if p.is_dir()]:
+        for p in files(folder, (".eml",)):
+            try:
+                counts["email"] += import_email(con, ctx, p, ws)
+                _mark(con, p)
+            except Exception as e:  # noqa: BLE001
+                counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
+        con.commit()
+    from .phone import LayoutError
+
+    for sub in ("texts", "calls"):
+        for p in files(raw / sub, (".xml", ".csv"), settle=True):
+            try:
+                if p.suffix.lower() == ".xml":
+                    counts["sms" if sub == "texts" else "call"] += import_phone_xml(con, ctx, p, ws)
+                else:
+                    counts["call" if sub == "calls" else "sms"] += import_phone_csv(con, ctx, p, ws, "call" if sub == "calls" else "sms")
+                _mark(con, p)
+            except PartialFile as e:
+                counts["warnings"].append(f"{p.name}: {e}")
+            except (LayoutError, ET.ParseError) as e:
+                counts["errors"].append(f"{p.name}: {e}")
+            except Exception as e:  # noqa: BLE001
+                counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
             con.commit()
-    for p in files("calendar", (".json",)):
+    if settings.get("calendar", {}).get("ics_urls"):
+        counts["errors"] += fetch_calendar_links(settings, ws)
+    cal_dir = raw / "calendar"
+    feeds = sorted(cal_dir.glob("feed-*.ics")) if cal_dir.is_dir() else []
+    for p in feeds + [f for f in files(cal_dir, (".json", ".ics")) if f not in feeds]:
         try:
-            r = import_calendar_snapshot(con, p, ws)
+            if p.suffix.lower() == ".ics":
+                r = import_calendar_ics(con, p, ws, settings)
+            else:
+                r = import_calendar_snapshot(con, p, ws)
             counts["calendar"] += r["events"]
             if r.get("held"):
                 counts["errors"].append(f"{p.name}: would remove {r['held']} events; held for review (possible paging problem)")
                 try:
                     from .common import add_needs_you
-                    add_needs_you(f"Calendar snapshot {p.name} looked incomplete ({r['held']} events would vanish). "
-                                  "Check the calendar flow's run history (guides/calendar-flow.md).", "Calendar")
+                    add_needs_you(f"Calendar {'link' if p.suffix.lower() == '.ics' else 'snapshot'} {p.name} looked incomplete ({r['held']} events would vanish). "
+                                  "Check the calendar link or flow (guides/calendar-flow.md).", "Calendar")
                 except SystemExit:
                     pass
             _mark(con, p)
         except Exception as e:  # noqa: BLE001
             counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
         con.commit()
-    if load_settings().get("features", {}).get("transcribe"):
+    if settings.get("features", {}).get("transcribe"):
         tdir = raw / "transcripts"
         for p in (sorted(tdir.rglob("*")) if tdir.exists() else []):
             if p.suffix.lower() in AUDIO and not p.with_suffix(".txt").exists():
@@ -440,15 +555,22 @@ def update(full: bool = False) -> dict:
                     transcribe_audio(p)
                 except Exception as e:  # noqa: BLE001
                     counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
-    for p in files("transcripts", (".txt", ".vtt", ".srt")):
-        counts["transcript"] += import_transcript(con, p, ws)
-        _mark(con, p)
+    for p in files(raw / "transcripts", (".txt", ".vtt", ".srt")):
+        try:
+            counts["transcript"] += import_transcript(con, p, ws)
+            _mark(con, p)
+        except Exception as e:  # noqa: BLE001
+            counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
     con.commit()
     counts["case_links"] = link_cases(con, ws)
     con.commit()
     counts["total_items"] = con.execute("SELECT COUNT(*) FROM items").fetchone()[0]
     con.close()
     counts["errors"] = counts["errors"][:20]
+    counts["warnings"] = counts["warnings"][:20]
+    # errors are kept for the health report instead of failing the whole job
+    write_json(data_dir() / "comms-last.json", {"at": now().isoformat(timespec="seconds"), "errors": counts["errors"],
+                                                "warnings": counts["warnings"]})
     return counts
 
 

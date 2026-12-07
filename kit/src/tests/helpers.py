@@ -59,6 +59,8 @@ class KitTestCase(unittest.TestCase):
         os.environ["AITOOLS_HOME"] = str(self.home)
         os.environ.pop("CODEX_HOME", None)
         shutil.copytree(APP / "templates" / "workspace", self.ws)
+        for sub in ("email", "texts", "calls", "calendar", "transcripts", "documents"):
+            (self.ws / "raw" / sub).mkdir(parents=True, exist_ok=True)
         settings = {"workspace": str(self.ws), "apps": ["claude", "codex"], "primary_app": "claude",
                     "user_name": "Test BA",
                     "phone": {"personal_numbers": ["+1 555 999 0000"], "personal_contacts": []},
@@ -91,3 +93,7 @@ class KitTestCase(unittest.TestCase):
         # captions ship as .vtt.txt (the kit's file-type allowlist has no .vtt); restore the real extension
         for p in (self.ws / "raw" / "transcripts").glob("*.vtt.txt"):
             p.rename(p.with_name(p.name[:-4]))
+        # phone files changed in the last two minutes wait for the next run; make the fixtures look settled
+        for sub in ("texts", "calls"):
+            for p in (self.ws / "raw" / sub).rglob("*"):
+                os.utime(p, (1_700_000_000, 1_700_000_000))

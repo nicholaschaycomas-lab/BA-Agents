@@ -12,11 +12,12 @@ from __future__ import annotations
 import re
 import sqlite3
 import sys
+from pathlib import Path
 
-from .common import data_dir, read_json, workspace
+from .common import app_dir, data_dir, read_json, workspace
 from .mcp_base import Server
 
-VERSION = "0.1.0"
+VERSION = (read_json(app_dir() / "kit.json", {}) or {}).get("version", "0.0.0-source")
 LEADS = "Results are leads: open the cited page before quoting or citing. Never copy an SSN; write [SSN on file] with its location."
 
 
@@ -110,7 +111,7 @@ def _comms() -> sqlite3.Connection:
     p = data_dir() / "comms.db"
     if not p.exists():
         raise FileNotFoundError("No communications database yet. It is created by the Communications job.")
-    con = sqlite3.connect(f"file:{p}?mode=ro", uri=True)
+    con = sqlite3.connect(Path(p).resolve().as_uri() + "?mode=ro", uri=True, timeout=30)  # as_uri: spaces, &, # in Windows paths
     con.row_factory = sqlite3.Row
     return con
 

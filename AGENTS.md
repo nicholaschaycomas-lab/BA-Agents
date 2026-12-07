@@ -24,6 +24,8 @@ you're working with accordingly, unless they tell you they're experienced.
      including key dates/deadlines, case timelines, and session handoffs
    - `prompts/04-build-communications-index.md`: searchable index of email, texts, and calls
    - Something broke: `reference/FIELD-GUIDE.md` FG-13 (troubleshooting order)
+   - The whole setup in one go (Windows): `prompts/05-set-up-my-ai-workspace.md`,
+     which installs the BA AI Kit from its GitHub release (`kit/README.md`)
 5. For the continuous email export (a Power Automate cloud flow, which you
    can't build from the user's computer), walk them through
    `site-pages/06-power-automate-email-export.md` step by step.
