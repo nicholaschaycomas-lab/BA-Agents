@@ -31,6 +31,7 @@
 | 13 | "One intake form, then run to completion" confirmed. | Chay, 12-02 |
 | 14 | New pastes are prompts 05 and 06; `prompts-src/build.py` now builds any numbered prompt (10 and up included). | Approved; done |
 | 15 | Private-vs-public repo (and the update path) deferred until after launch; site and repo public for a short test period. | Chay, 12-02 |
+| 16 | **Kit 0.2.0 (2026-12-07):** updates come from GitHub releases (`kit-v*` tags, built and tested by CI); installed kits check nightly and install with hash check and rollback (`updates.mode` auto / notify / off). Calendar Option A (Outlook published ICS link) added before the Power Automate snapshot. Phone importer reads three XML layouts and CSV. Codex skills moved to `.agents/skills`. See `SETUP-RISKS.md` and `LOCAL-LESSONS.md`. | Chay asked for plug and play, 12-07 |
 
 ## 1. Goal and how we measure it
 
@@ -353,7 +354,7 @@ Firecrawl.
   scheduler resumes it, and the dashboard shows "paused until …".
 - **Power Automate licensing** varies by local's Microsoft 365 plan; fallback:
   an Outlook rule or a periodic manual export (prompt 01).
-- **Calendar flow (Open question).** Not yet built or tested; a local's tenant
+- **Calendar flow (Open question).** Option A (published ICS link) needs only a link, but tenants can turn publishing off. Option B is not yet built or tested; a local's tenant
   policy may block the connector. P1 runs it once end to end.
 - **PC asleep** at scheduled times (Chay's KI-03): the intake asks, and tasks
   are set to run when the PC is usually on, with "run when available".

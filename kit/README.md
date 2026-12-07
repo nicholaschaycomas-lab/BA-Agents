@@ -1,7 +1,8 @@
 # BA AI Kit: source
 
-The downloadable kit described in `PLAN.md` (v4). Users get one zip and paste
-prompt 05 once; updates are the zip plus prompt 06.
+The downloadable kit described in `PLAN.md` (v4). Users paste prompt 05 once (it downloads the
+zip from the GitHub release if needed); from 0.2.0 the kit updates itself
+nightly from the releases, and prompt 06 is the manual fallback.
 
 | Path | What |
 |---|---|
@@ -16,6 +17,9 @@ prompt 05 once; updates are the zip plus prompt 06.
 | `field-guide-additions.md` | Kit entries appended to the Field Guide copy in the zip |
 | `build_kit.py` | Builds `dist/ba-ai-kit-<version>.zip` and its SHA-256 |
 | `P1-CHECKLIST.md` | What the spike on the second laptop must confirm |
+| `SETUP-RISKS.md` | What can go wrong on a new PC with Claude Code or Codex, and how the kit handles it |
+| `LOCAL-LESSONS.md` | Fixes from the maintainer's own setup and where the kit now covers each |
+| `../.github/workflows/kit-release.yml` | Builds, tests and publishes a release when a `kit-v*` tag is pushed |
 
 ## Build
 
@@ -44,3 +48,18 @@ python <scratch>\AI-Tools\app\setup.py install --intake <scratch>\intake.json --
 ```
 
 `dist/` is not committed; the zip is rebuilt from the commit.
+
+## Release
+
+```
+git tag kit-v0.2.0
+git push origin kit-v0.2.0
+```
+
+The `kit-release` workflow builds the zip from that commit, runs the tests on
+the staged copy, and publishes `ba-ai-kit-<version>.zip` and its `.sha256` as
+a GitHub release. Installed kits (mode `auto`) pick it up the next night.
+Prompts 05 and 06 tell the AI to check the zip against the release's
+`.sha256` file, so they don't need a new hash for each build. Before tagging,
+bump the version in `src/CHANGES.md` and regenerate the prompts with
+`python kit/build_kit.py <version>`.

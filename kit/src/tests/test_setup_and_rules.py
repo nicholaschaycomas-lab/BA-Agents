@@ -1,6 +1,7 @@
 """setup.py registration and uninstall (in a throwaway home), task XML, and the kit's security rules."""
 import importlib.util
 import json
+import os
 import re
 import tomllib
 import xml.etree.ElementTree as ET
@@ -38,12 +39,15 @@ class SetupTests(KitTestCase):
         self.assertNotIn("{{", json.dumps(perm))
         self.assertEqual(len(list((self.ws / ".claude" / "skills").glob("*/SKILL.md"))), 9)
         self.assertEqual(len(list((self.home / ".codex" / "skills").glob("*/SKILL.md"))), 9)
+        self.assertEqual(len(list((self.home / ".agents" / "skills").glob("*/SKILL.md"))), 9)  # where Codex looks now
+        self.assertEqual(len(list((self.ws / ".agents" / "skills").glob("*/SKILL.md"))), 9)
         rules = (self.home / ".codex" / "rules" / "ba-ai-kit.rules").read_text(encoding="utf-8")
         self.assertNotIn("{{", rules)
         setup.cmd_uninstall(type("A", (), {"remove_data": False})())
         self.assertEqual(tomllib.loads(codex_cfg.read_text(encoding="utf-8"))["mcp_servers"], {"other": {"command": "x"}})
         self.assertFalse((self.ws / ".mcp.json").exists())
         self.assertFalse((self.home / ".codex" / "skills" / "build-todo").exists())
+        self.assertFalse((self.home / ".agents" / "skills" / "build-todo").exists())
         self.assertTrue((self.ws / "wiki" / "START.md").exists())  # the workspace is never removed
 
     def test_codex_name_clash_stops(self):
@@ -62,7 +66,9 @@ class SetupTests(KitTestCase):
         self.assertEqual(root.find(".//t:RunLevel", ns).text, "LeastPrivilege")
         self.assertEqual(root.find(".//t:StartWhenAvailable", ns).text, "true")
         self.assertEqual(len(root.findall(".//t:CalendarTrigger", ns)), 2)
-        self.assertIn("pythonw", root.find(".//t:Command", ns).text)
+        if os.name == "nt":  # pythonw.exe exists only on Windows
+            self.assertIn("pythonw", root.find(".//t:Command", ns).text)
+        self.assertIsNone(root.find(".//t:UserId", ns))  # runs as whoever registers it
         self.assertEqual(root.find(".//t:Arguments", ns).text, "-m aitools.jobs comms")
         self.assertIsNone(root.find(".//t:Hidden", ns))
 

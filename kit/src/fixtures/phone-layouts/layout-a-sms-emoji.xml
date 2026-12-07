@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<!-- Layout A (SMS Backup & Restore). Emoji written as surrogate pairs, as the app does. Synthetic data. -->
+<smses count="3">
+  <sms protocol="0" address="+15550100333" date="1796112000000" type="1" sub_id="1" body="Steward meeting moved to 4 &#55357;&#56397;" contact_name="Pat Kim" readable_date="Dec 1, 2026 8:00:00 AM" />
+  <sms protocol="0" address="+15550100444" date="1796112600000" type="1" sub_id="2" body="Personal line text" contact_name="Cousin" />
+  <sms protocol="0" address="+15550100333" date="1796113200000" type="2" sub_id="1" body="Thanks, see you there" contact_name="Pat Kim" />
+</smses>

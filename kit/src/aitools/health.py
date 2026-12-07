@@ -21,6 +21,8 @@ TASKS = {
     "AI Workspace - Health and dashboard": ("health", 26),
     "AI Workspace - To Do brief": ("todo-brief", 26),
 }
+OPTIONAL_TASKS = {"AI Workspace - Update": ("update", 50)}
+SYNCED = ("onedrive", "google drive", "googledrive", "my drive", "dropbox", "icloud")
 
 
 def _age_hours(iso: str | None) -> float | None:
@@ -41,6 +43,32 @@ def task_exists(name: str) -> bool | None:
         return r.returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         return None
+
+
+def task_command(name: str) -> str | None:
+    """The program a scheduled task starts, to catch a task left pointing at a moved folder (FG-2)."""
+    if sys.platform != "win32":
+        return None
+    try:
+        r = subprocess.run(["schtasks", "/Query", "/TN", name, "/XML"], capture_output=True, text=True, timeout=20,
+                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    import re
+
+    m = re.search(r"<Command>(.*?)</Command>", r.stdout or "", re.S)
+    return m.group(1).strip() if m else None
+
+
+def _folder_bytes(folder: Path) -> int:
+    total = 0
+    if folder.exists():
+        for p in folder.rglob("*"):
+            try:
+                total += p.stat().st_size if p.is_file() else 0
+            except OSError:
+                pass
+    return total
 
 
 def _newest(folder: Path, pattern: str = "*") -> Path | None:
@@ -65,12 +93,22 @@ def collect(check_tasks: bool = True) -> list[dict]:
     if "onedrive" not in str(ws).lower():
         add("OneDrive", "warn", "AI-Workspace is not inside OneDrive, so it isn't backed up or synced.", "Your choice; see FG-4.")
 
+    if any(m in str(tools_root()).lower() for m in SYNCED):
+        add("Database location", "fail", f"AI-Tools is inside a synced folder: {tools_root()}",
+            "Live databases in OneDrive/Google Drive get corrupted (FG-4). Say \"fix my workspace\" to move AI-Tools to the local disk.")
     venv_py = tools_root() / ".venv" / "Scripts" / "python.exe"
     add("Python environment", "ok" if venv_py.exists() or sys.platform != "win32" else "fail",
         str(venv_py), "Run setup.py repair.")
+    longest = max((len(str(p)) for p in (ws / "raw").rglob("*")), default=0) if (ws / "raw").exists() else 0
+    if longest > 240:
+        add("Long file paths", "warn", f"a file path in raw\\ is {longest} characters; Windows stops at 260",
+            "Shorten folder names under raw\\documents (the AI can do it with your OK).")
 
     state = read_json(data_dir() / "state.json", {}) or {}
-    for task, (job, max_h) in TASKS.items():
+    tasks = dict(TASKS)
+    if (s.get("updates") or {}).get("mode", "auto") != "off":
+        tasks.update(OPTIONAL_TASKS)
+    for task, (job, max_h) in tasks.items():
         rec = state.get(job)
         age = _age_hours(rec.get("at")) if rec else None
         if rec is None:
@@ -85,6 +123,12 @@ def collect(check_tasks: bool = True) -> list[dict]:
             ex = task_exists(task)
             if ex is False:
                 add(f"Scheduled task: {task}", "fail", "missing", "Run setup.py repair.")
+            elif ex:
+                cmd = task_command(task)
+                want = tools_root() / ".venv" / "Scripts" / "pythonw.exe"
+                if cmd and Path(cmd).resolve() != want.resolve():
+                    add(f"Scheduled task: {task}", "fail", f"points at an old location: {cmd}",
+                        "Run setup.py repair; it re-creates the task for the current folder (FG-2).")
 
     cat = read_json(data_dir() / "catalog.json", {"sources": {}}) or {"sources": {}}
     srcs = cat.get("sources", {})
@@ -103,7 +147,7 @@ def collect(check_tasks: bool = True) -> list[dict]:
         add("Email flow", "ok" if age is not None and age < 72 else "warn",
             f"newest email file {age:.0f} hours old" if age is not None else "no email files yet",
             "Check the Power Automate flow's run history (site page 06).")
-        if s["outlook"].get("calendar_source") == "microsoft365":
+        if s["outlook"].get("calendar_source") == "microsoft365" and not (s.get("calendar") or {}).get("ics_urls"):
             snap = _newest(ws / "raw" / "calendar", "*.json")
             if not snap:
                 add("Calendar flow", "warn", "no calendar snapshots yet", "Finish guides/calendar-flow.md.")
@@ -117,6 +161,45 @@ def collect(check_tasks: bool = True) -> list[dict]:
                 add("Calendar flow", "ok" if age < 48 and complete else "warn",
                     f"newest snapshot {age:.0f} hours old, {'complete' if complete else 'PARTIAL (removals not applied)'}",
                     "" if complete else "Open the flow's run history; the last page may have failed.")
+
+    last = read_json(data_dir() / "comms-last.json", {}) or {}
+    if last.get("errors"):
+        add("Communications import", "warn", f"{len(last['errors'])} problem(s), e.g. {last['errors'][0][:200]}",
+            "Usually a moved folder (FG-2) or a changed export format (FG-3). Say \"fix my workspace\".")
+    elif last:
+        add("Communications import", "ok", "last run read every file" + (
+            f"; {len(last.get('warnings', []))} file(s) will be retried" if last.get("warnings") else ""))
+    phone_type = (s.get("phone") or {}).get("type", "unknown")
+    if phone_type in ("android", "iphone"):
+        for sub, label in (("texts", "Texts"), ("calls", "Calls")):
+            newest = _newest(ws / "raw" / sub)
+            age = (now().timestamp() - newest.stat().st_mtime) / 3600 if newest else None
+            add(f"{label} export", "ok" if age is not None and age < 72 else "warn",
+                f"newest {sub} file {age:.0f} hours old" if age is not None else f"no {sub} files yet",
+                "Check the phone backup app's schedule and destination folder (guides/phone-export.md, FG-5).")
+        gb = (_folder_bytes(ws / "raw" / "texts") + _folder_bytes(ws / "raw" / "calls")) / 2**30
+        if gb > 5:
+            add("Phone backup size", "warn", f"{gb:.1f} GB of phone backups in OneDrive",
+                "Full daily backups pile up. Switch the app to new messages only (guides/phone-export.md).")
+    links = (s.get("calendar") or {}).get("ics_urls") or []
+    if links:
+        feeds = sorted((ws / "raw" / "calendar").glob("feed-*.ics"))
+        age = min(((now().timestamp() - f.stat().st_mtime) / 3600 for f in feeds), default=None)
+        add("Calendar link", "ok" if age is not None and age < 30 else "warn",
+            f"calendar fetched {age:.0f} hours ago" if age is not None else "calendar link not fetched yet",
+            "If the link was reset in Outlook, publish it again and give the AI the new link (guides/calendar-flow.md).")
+    upd = read_json(data_dir() / "update.json", {}) or {}
+    if upd:
+        res = upd.get("result")
+        status = "warn" if res in ("update-failed", "check-failed", "notified") else "ok"
+        detail = {"up-to-date": f"kit {upd.get('installed')} is the newest",
+                  "updated": f"updated to kit {upd.get('installed')}",
+                  "notified": f"kit {upd.get('latest')} is ready to install",
+                  "update-failed": f"update to {upd.get('latest')} failed and was rolled back",
+                  "check-failed": "couldn't reach GitHub to check for updates",
+                  "no-release": "no kit release published yet", "off": "automatic updates are off"}.get(res, res)
+        add("Kit updates", status, f"{detail} (checked {str(upd.get('checked', ''))[:16]})",
+            "Say \"update my workspace\"." if res in ("notified", "update-failed") else "")
 
     kd = read_json(ws / "data" / "key-dates.json", []) or []
     if kd:

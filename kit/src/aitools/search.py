@@ -20,7 +20,9 @@ CHUNK = 1800
 
 
 def db() -> sqlite3.Connection:
-    con = sqlite3.connect(str(data_dir() / "search.db"))
+    con = sqlite3.connect(str(data_dir() / "search.db"), timeout=60)
+    con.execute("PRAGMA busy_timeout=60000")
+    con.execute("PRAGMA journal_mode=WAL")  # the search MCP server can read while the import job writes
     con.executescript("""
     CREATE TABLE IF NOT EXISTS docs(path TEXT PRIMARY KEY, mtime REAL, title TEXT);
     CREATE VIRTUAL TABLE IF NOT EXISTS chunks USING fts5(path UNINDEXED, locator UNINDEXED, title, text, tokenize='porter unicode61');

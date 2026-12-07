@@ -30,7 +30,8 @@ VENV = ROOT / ".venv"
 CONFIG = ROOT / "config" / "settings.json"
 DATA = ROOT / "data"
 ROLLBACK = ROOT / "rollback"
-KIT = json.loads((APP / "kit.json").read_text(encoding="utf-8"))
+# kit.json is written by build_kit.py; running from a source checkout uses a placeholder
+KIT = json.loads((APP / "kit.json").read_text(encoding="utf-8")) if (APP / "kit.json").exists() else {"version": "0.0.0-source"}
 SERVERS = ["workspace-search", "wiki-lookup", "comms-log"]
 TASK_PREFIX = "AI Workspace - "
 BLOCK_START, BLOCK_END = "# >>> BA AI Kit (managed by setup.py; do not edit) >>>", "# <<< BA AI Kit <<<"
@@ -77,8 +78,13 @@ def save_registered(r: dict) -> None:
 def step_check() -> None:
     if sys.version_info[:2] != (3, 12):
         raise SystemExit(f"Python 3.12 is required; this is {sys.version.split()[0]}. Install it with winget (KIT-AGENTS.md step 3).")
-    if "onedrive" in str(ROOT).lower():
-        raise SystemExit("AI-Tools must be on the local disk, outside OneDrive (Field Guide FG-4).")
+    synced = ("onedrive", "google drive", "googledrive", "my drive", "dropbox", "icloud", "box\\")
+    if any(m in str(ROOT).lower() for m in synced):
+        raise SystemExit("AI-Tools must be on the local disk, outside OneDrive, Google Drive, Dropbox or iCloud "
+                         "(Field Guide FG-4): a live database in a synced folder gets corrupted.")
+    if os.name == "nt" and len(str(ROOT)) > 80:
+        say(f"warning: AI-Tools path is long ({len(str(ROOT))} characters); Windows' 260-character limit may bite. "
+            "Prefer %USERPROFILE%\\AI-Tools.")
     say(f"Python {sys.version.split()[0]} at {sys.executable}; AI-Tools at {ROOT}")
 
 
@@ -98,6 +104,7 @@ def step_settings(intake: Path | None) -> None:
         raise SystemExit("The intake must list at least one app: \"claude\" and/or \"codex\".")
     s["apps"] = apps
     s.setdefault("primary_app", apps[0])
+    s.setdefault("updates", {"mode": "auto", "repo": "nicholaschaycomas-lab/BA-Agents"})
     s["kit_version"] = KIT["version"]
     save_settings(s)
     say(f"settings written to {CONFIG}")
@@ -187,6 +194,8 @@ def step_register() -> None:
             targets.append(APP / ".claude" / "settings.json")
         for target in targets:
             target.parent.mkdir(parents=True, exist_ok=True)
+            if target.exists() and str(target) not in files:  # someone else's settings: keep a copy
+                shutil.copy2(target, target.with_name("settings.before-ba-ai-kit.json"))
             target.write_text(json.dumps(perm, indent=2), encoding="utf-8")
             files.add(str(target))
         n = _copy_tree(APP / "skills" / "claude", ws / ".claude" / "skills", overwrite=True)
@@ -218,18 +227,23 @@ def step_register() -> None:
         rules.write_text((APP / "permissions" / "codex" / "ba-ai-kit.rules.txt").read_text(encoding="utf-8")
                          .replace("{{VENV_PY}}", str(venv_python()).replace("\\", "\\\\")), encoding="utf-8")
         files.add(str(rules))
-        n = _copy_tree(APP / "skills" / "codex", codex_home / "skills", overwrite=True)
-        for d in (APP / "skills" / "codex").iterdir():
-            files.add(str(codex_home / "skills" / d.name))
-        say(f"Codex: 3 MCP servers in {cfg}, permission rules in {rules}, {n} skill file(s) in {codex_home / 'skills'}")
+        # Codex reads skills from .agents/skills (in the folder it is opened in, and in the
+        # home folder); older versions read ~/.codex/skills. Install to all three.
+        skill_dirs = [ws / ".agents" / "skills", HOME / ".agents" / "skills", codex_home / "skills"]
+        n = 0
+        for target in skill_dirs:
+            n = _copy_tree(APP / "skills" / "codex", target, overwrite=True)
+            for d in (APP / "skills" / "codex").iterdir():
+                files.add(str(target / d.name))
+        say(f"Codex: 3 MCP servers in {cfg}, permission rules in {rules}, {n} skill file(s) in "
+            f"{', '.join(str(d) for d in skill_dirs)}")
     reg["files"] = sorted(files)
     save_registered(reg)
 
 
 def _task_xml(job: str, times: list[str], weekdays_only: bool, wake: bool) -> str:
-    import getpass
-
-    user = os.environ.get("USERDOMAIN", "") + "\\" + getpass.getuser() if os.environ.get("USERDOMAIN") else getpass.getuser()
+    # No <UserId>: with InteractiveToken the task runs as whoever registers it, so it
+    # doesn't depend on USERDOMAIN (which reads "AzureAD" on Entra-joined PCs). P1 confirms.
     trig = []
     for t in times:
         start = f"2026-01-01T{t}:00"
@@ -244,7 +258,7 @@ def _task_xml(job: str, times: list[str], weekdays_only: bool, wake: bool) -> st
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
   <RegistrationInfo><Description>BA AI Kit job: {job}. Made by AI-Tools\\app\\setup.py; removed by setup.py uninstall.</Description></RegistrationInfo>
   <Triggers>{''.join(trig)}</Triggers>
-  <Principals><Principal id="Author"><UserId>{user}</UserId><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
+  <Principals><Principal id="Author"><LogonType>InteractiveToken</LogonType><RunLevel>LeastPrivilege</RunLevel></Principal></Principals>
   <Settings>
     <MultipleInstancesPolicy>IgnoreNew</MultipleInstancesPolicy>
     <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
@@ -261,10 +275,13 @@ def _task_xml(job: str, times: list[str], weekdays_only: bool, wake: bool) -> st
 
 def planned_tasks(s: dict) -> list[tuple[str, str, list[str], bool]]:
     sch = s.get("schedule", {})
+    weekdays = sch.get("comms_days", "daily") == "weekdays"
     tasks = [(TASK_PREFIX + "Daily import", "import", [sch.get("import_time", "07:30")], False),
              (TASK_PREFIX + "Health and dashboard", "health", [sch.get("health_time", "07:40")], False),
              (TASK_PREFIX + "To Do brief", "todo-brief", [sch.get("todo_time", "07:45")], False),
-             (TASK_PREFIX + "Communications", "comms", sch.get("comms_times", ["08:00", "12:00", "16:00"]), True)]
+             (TASK_PREFIX + "Communications", "comms", sch.get("comms_times", ["08:00", "12:00", "16:00"]), weekdays)]
+    if (s.get("updates") or {}).get("mode", "auto") != "off":
+        tasks.append((TASK_PREFIX + "Update", "update", [sch.get("update_time", "03:00")], False))
     if s.get("ai_job_enabled"):
         h, m = map(int, sch.get("todo_time", "07:45").split(":"))
         m += 5
@@ -288,14 +305,18 @@ def step_tasks(only: str | None = None) -> None:
         run(["schtasks", "/Create", "/TN", name, "/XML", xml, "/F"])
         if name not in reg["tasks"]:
             reg["tasks"].append(name)
-        say(f"scheduled task \"{name}\": {', '.join(times)}{' weekdays' if weekdays else ' daily'}, runs as you, not elevated")
+        say(f"scheduled task \"{name}\": {', '.join(times)}{' weekdays' if weekdays else ' daily'}"
+            f"; runs as you, not elevated; catches up if the PC was off")
     save_registered(reg)
 
 
 def step_first_run() -> None:
     for job in ("import", "comms", "todo-brief", "health"):
-        r = subprocess.run([str(venv_python()), "-m", "aitools.jobs", job], capture_output=True, text=True, cwd=str(APP))
+        r = subprocess.run([str(venv_python()), "-m", "aitools.jobs", job], capture_output=True, text=True, cwd=str(APP),
+                           env={**os.environ, "PYTHONIOENCODING": "utf-8"})
         say(f"ran {job}: {(r.stdout or r.stderr).strip()[-400:]}")
+    r = subprocess.run([str(venv_python()), "-m", "aitools.update", "check"], capture_output=True, text=True, cwd=str(APP))
+    say(f"update check: {(r.stdout or r.stderr).strip()[-300:]}")
 
 
 def step_test() -> None:

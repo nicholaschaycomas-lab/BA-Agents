@@ -1,4 +1,43 @@
-# Calendar flow (Power Automate): a daily snapshot of your Outlook calendar
+# Calendar: getting your Outlook calendar into the AI Workspace
+
+There are two ways. **Use Option A unless your organization blocks it.**
+
+## Option A (recommended, new in 0.2.0): publish a private calendar link
+
+About 3 minutes, no Power Automate, nothing that can break when a flow's
+paging changes. This is how Chay's own PC gets its calendar.
+
+1. Open **Outlook on the web** (outlook.office.com) with your work account.
+2. **Settings** (gear, top right) → **Calendar** → **Shared calendars**.
+3. Under **Publish a calendar**, pick **Calendar**, then **Can view all
+   details**, then **Publish**.
+4. Two links appear. Copy the **ICS** link (it ends in `.ics`) and paste it
+   to the AI. Don't use the HTML link.
+5. The AI puts the link in `AI-Tools\config\settings.json` (`calendar.ics_urls`)
+   and runs the Communications job once to check it.
+
+**Treat the link like a password.** Anyone who has it can see your calendar
+details. It stays only in `AI-Tools\config` on this PC (never in OneDrive,
+never in the repository). If it leaks, go back to the same page, choose
+**Reset links** (or **Unpublish**), publish again, and give the AI the new link.
+
+**What the kit does with it:** every Communications run downloads the link to
+`raw\calendar\feed-1.ics` and reads it: recurring meetings, cancelled and
+moved occurrences, all-day events, and Windows time zone names. An event that
+disappears from the link is marked removed, never deleted, and only inside
+the span the link covers (your organization decides how far back and ahead a
+published calendar reaches; Microsoft's default is about six months). If a
+download would remove more than a quarter of your events at once, the kit
+holds the removals and puts a line on NEEDS-YOU instead.
+
+**If Publish is missing or greyed out,** your organization has turned calendar
+publishing off. Use Option B.
+
+Sources: https://support.microsoft.com/en-us/outlook/share-your-calendar-in-outlook-on-the-web
+and https://kb.wisc.edu/office365/73250 (both checked 2026-12-07).
+
+## Option B: Power Automate daily snapshot
+
 
 For calendars in a **work Microsoft 365** account. The flow runs as you, in
 the browser, and needs no other app or agent (decision, 2026-11-28). The AI

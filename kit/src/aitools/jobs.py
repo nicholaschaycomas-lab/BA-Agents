@@ -5,6 +5,7 @@
   health      health report, then the dashboard
   todo-brief  gather today's To Do brief (and a plain draft list)
   ai          the AI job in the app used for setup (read queued documents, build the To Do)
+  update      check GitHub for a newer kit release and install it (with rollback); see update.py
 """
 from __future__ import annotations
 
@@ -48,7 +49,14 @@ def do_ai() -> dict:
     return run()
 
 
-JOBS = {"import": do_import, "comms": do_comms, "health": do_health, "todo-brief": do_todo, "ai": do_ai}
+def do_update() -> dict:
+    from .update import run
+
+    return run()
+
+
+JOBS = {"import": do_import, "comms": do_comms, "health": do_health, "todo-brief": do_todo, "ai": do_ai,
+        "update": do_update}
 
 
 def main(argv=None) -> None:

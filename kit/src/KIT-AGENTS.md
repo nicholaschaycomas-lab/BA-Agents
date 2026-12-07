@@ -37,16 +37,20 @@ Paths used below:
 |---|---|
 | Kit zip | `%USERPROFILE%\Downloads\ba-ai-kit-<version>.zip` |
 | AI-Tools | `%USERPROFILE%\AI-Tools` (local disk, never in OneDrive: FG-4) |
-| Python | `C:\Program Files\Python312\python.exe` (installed by `winget`) |
+| Python | `C:\Program Files\Python312\python.exe` (installed by `winget`), or an existing `%LOCALAPPDATA%\Programs\Python\Python312\python.exe` |
 | Kit Python | `%USERPROFILE%\AI-Tools\.venv\Scripts\python.exe` (made by setup) |
 | AI-Workspace | `<OneDrive>\AI-Workspace` (from the intake) |
 
 ## 2. Setup, step by step ("Set up my AI Workspace")
 
-**Step 1. Check the download.** Find the zip named in the paste. In
-PowerShell: `Get-FileHash -Algorithm SHA256 "<zip>"`. Compare with the hash in
-the paste. If it differs, stop: ask the user to download it again from the
-website. Never use a zip from anywhere else.
+**Step 1. Check the download.** Find the zip named in the paste in
+Downloads. **Test period (repository public):** if it isn't there, download it
+and its `.sha256` from the kit release the paste names
+(`Invoke-WebRequest -Uri <url> -OutFile <Downloads\file>`; downloading a file
+is fine, running downloaded scripts is not). In PowerShell:
+`Get-FileHash -Algorithm SHA256 "<zip>"`. Compare with the hash in the paste,
+or in the `.sha256` file published beside the zip. If it differs, stop: ask the
+user to download it again. Never use a zip from anywhere else.
 
 **Step 2. Intake.** Send the form in section 3 as one message. When the user
 answers, show a short summary and ask for one "yes". Write the answers to
@@ -56,10 +60,16 @@ answers, show a short summary and ask for one "yes". Write the answers to
 (the zip holds one folder, `app`). If `AI-Tools\app` already exists, this is
 an update, not a setup: use section 5.
 
-**Step 4. Python.** If `C:\Program Files\Python312\python.exe` doesn't exist:
+**Step 4. Python.** Use an existing Python 3.12 at
+`C:\Program Files\Python312\python.exe` or
+`%LOCALAPPDATA%\Programs\Python\Python312\python.exe`. Ignore `python.exe`
+under `WindowsApps`: it is the Microsoft Store shortcut, not Python. If
+neither exists:
 `winget install --id Python.Python.3.12 --exact --source winget --scope machine --accept-package-agreements --accept-source-agreements`.
 Tell the user first: "Windows will ask you to approve an installer from the
-Python Software Foundation. Click Yes." Your open shell won't see the new
+Python Software Foundation. Click Yes." If `winget` itself is not recognized,
+the PC lacks Microsoft's **App Installer**: ask the user to install or update
+"App Installer" from the Microsoft Store (one click), then retry. Your open shell won't see the new
 PATH, so always call Python by its full path. If the user chose the local AI
 model: `winget install --id Ollama.Ollama --exact --source winget` (signed;
 one more approval). The kit doesn't need Ollama to work.
@@ -75,6 +85,10 @@ stop and explain.
 
 - **Codex:** `pip` needs network access. When Codex asks to allow it, tell the
   user it's for downloading the pinned packages and to approve.
+- **Codex:** skills go to `AI-Workspace\.agents\skills` and
+  `%USERPROFILE%\.agents\skills` (where current Codex looks) and to the older
+  `%USERPROFILE%\.codex\skills`. The first time Codex opens AI-Workspace it
+  may ask whether to trust the folder: the user says yes.
 - **Claude Code:** the MCP servers and skills are registered for the
   AI-Workspace folder. Tell the user that from now on they open Claude Code
   with **AI-Workspace** as the folder. The first time, Claude Code may ask to
@@ -98,8 +112,12 @@ doesn't, the job adds a line to NEEDS-YOU telling the user to type
 **Step 8. Hands-on steps.** Walk the user through, one at a time:
 - **Email flow** (Outlook to `raw\email\inbox` and `sent`): website page 06.
   Older email: prompt 01's method.
-- **Calendar flow**, if the calendar is in work Microsoft 365:
-  `guides\calendar-flow.md`.
+- **Calendar**, if it is in work Microsoft 365: `guides\calendar-flow.md`.
+  Try **Option A** first (publish an ICS link, about 3 minutes): put the link
+  in `calendar.ics_urls` in `AI-Tools\config\settings.json`, run
+  `-m aitools.jobs comms`, and check the calendar count. The link is a
+  secret: never write it anywhere else. Use Option B (Power Automate) only
+  if publishing is blocked.
 - **Phone texts and calls:** `guides\phone-export.md` (prompt 02's method).
 Anything not finished goes in `AI-Workspace\NEEDS-YOU.md` as a `- [ ]` line.
 
@@ -126,10 +144,13 @@ To Do", "fix my workspace", "save a handoff".
 >    AI-Workspace in it.) If you already have an AI-Workspace folder, where?
 > 4. Do you use Outlook with a work Microsoft 365 account, and can you open
 >    Power Automate (make.powerautomate.com) with it?
-> 5. Where does your calendar live: work Outlook, Google, or phone only?
+> 5. Where does your calendar live: work Outlook, Google, or phone only? If
+>    work Outlook: I'll show you how to publish a private calendar link
+>    (3 minutes), which is the simplest way to bring it in.
 > 6. Your phone: iPhone or Android? Is it a work phone, a personal phone, or
->    both on one phone? List any personal numbers or contacts to leave out
->    (FG-7).
+>    both on one phone (two SIMs)? List any personal numbers or contacts to
+>    leave out (FG-7). On a two-SIM Android phone, should calls on the
+>    personal line be kept (texts on it never are)?
 > 7. Employers you represent, and where each one's contracts are now (folder,
 >    email, paper).
 > 8. Should I flag messages that mention discipline as leads for you to check?
@@ -147,10 +168,19 @@ only with the user's OK, recheck.
 
 ## 5. Updating ("Update my AI Workspace (version N, hash H)")
 
-Use the update-my-workspace skill. Short version: check the hash, extract to
-`AI-Tools\staging`, run `staging\app\setup.py update` with the installed
-Python. It keeps the old version in `AI-Tools\rollback` and restores it if the
-tests fail. AI-Workspace is never touched.
+**Automatic (0.2.0).** The "AI Workspace - Update" task runs nightly
+(03:00, or when the PC is next on). It asks GitHub for the newest kit release,
+downloads the zip and its `.sha256`, checks the hash, and runs the new kit's
+`setup.py update` (rollback included). The result is in
+`AI-Tools\data\update.json`, on the health page and the dashboard. Settings:
+`updates.mode` = `auto` (default), `notify` (only a NEEDS-YOU line), or `off`.
+To check by hand: `& "<Kit Python>" -m aitools.update check`.
+
+**By paste (prompt 06).** Use the update-my-workspace skill. Short version:
+check the hash, extract to `AI-Tools\staging`, run `staging\app\setup.py
+update` with the installed Python. It keeps the old version in
+`AI-Tools\rollback` and restores it if the tests fail. AI-Workspace is never
+touched.
 
 ## 6. Uninstalling
 
