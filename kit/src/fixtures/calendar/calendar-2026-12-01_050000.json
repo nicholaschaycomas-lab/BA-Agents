@@ -1,0 +1,75 @@
+{
+ "window_start": "2026-11-01T00:00:00Z",
+ "window_end": "2027-05-30T00:00:00Z",
+ "pages": 1,
+ "event_count": 6,
+ "events": [
+  {
+   "iCalUId": "uid-step1",
+   "id": "AAMk-uid-step1",
+   "subject": "Step 1 meeting: Rivera",
+   "start": "2026-12-03T17:00:00.0000000",
+   "end": "2026-12-03T18:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  },
+  {
+   "iCalUId": "uid-board",
+   "id": "AAMk-uid-board",
+   "subject": "Executive board",
+   "start": "2026-12-04T16:00:00.0000000",
+   "end": "2026-12-04T16:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  },
+  {
+   "iCalUId": "uid-weekly",
+   "id": "AAMk-uid-weekly",
+   "subject": "Weekly stewards call",
+   "start": "2026-12-08T15:00:00.0000000",
+   "end": "2026-12-08T15:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  },
+  {
+   "iCalUId": "uid-weekly",
+   "id": "AAMk-uid-weekly",
+   "subject": "Weekly stewards call",
+   "start": "2026-12-15T15:00:00.0000000",
+   "end": "2026-12-15T15:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  },
+  {
+   "iCalUId": "uid-arb",
+   "id": "AAMk-uid-arb",
+   "subject": "Arbitration: Harbor Dairy overtime",
+   "start": "2027-01-12T17:00:00.0000000",
+   "end": "2027-01-12T17:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  },
+  {
+   "iCalUId": "uid-bargain",
+   "id": "AAMk-uid-bargain",
+   "subject": "Bargaining prep: Acme",
+   "start": "2027-02-02T17:00:00.0000000",
+   "end": "2027-02-02T17:00:00.0000000",
+   "timeZone": "UTC",
+   "location": "Union hall",
+   "organizer": "pat@local000.example",
+   "bodyPreview": "Synthetic event"
+  }
+ ],
+ "complete": true
+}

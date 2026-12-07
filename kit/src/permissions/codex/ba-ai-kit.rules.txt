@@ -1,0 +1,37 @@
+# BA AI Kit: scoped command rules for Codex (plan section 3, rule 7).
+# setup.py fills in the venv path and writes this to %USERPROFILE%\.codex\rules\ba-ai-kit.rules.
+# It allows only the kit's own Python commands to run without asking. Everything
+# else (winget, installs, files outside AI-Tools) still asks.
+# P1 confirms the rule syntax for this Codex version and whether it applies
+# without reopening the app. Network for pip during setup is approved by the
+# user when Codex asks (one "Allow?"); it is not opened permanently.
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.jobs"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.importer"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.search"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.keydates"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.health"],
+    decision = "allow",
+)
+
+prefix_rule(
+    pattern = ["{{VENV_PY}}", "-m", "aitools.todo"],
+    decision = "allow",
+)

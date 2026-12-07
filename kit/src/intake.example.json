@@ -1,0 +1,27 @@
+{
+  "user_name": "Pat Example",
+  "local_number": "000",
+  "workspace": "C:\\Users\\pat\\OneDrive - Teamsters Local 000\\AI-Workspace",
+  "apps": ["claude", "codex"],
+  "primary_app": "claude",
+  "employers": [
+    {"name": "Example Freight Co.", "contracts_from": "C:\\Users\\pat\\Documents\\Contracts\\Example Freight"}
+  ],
+  "outlook": {"power_automate": true, "calendar_source": "microsoft365"},
+  "phone": {
+    "type": "android",
+    "line": "work",
+    "work_numbers": ["555-0100"],
+    "personal_numbers": [],
+    "personal_contacts": []
+  },
+  "features": {"ocr": false, "transcribe": false, "ollama": false, "discipline_screen": true},
+  "schedule": {
+    "pc_on_overnight": false,
+    "import_time": "07:30",
+    "health_time": "07:40",
+    "todo_time": "07:45",
+    "comms_times": ["08:00", "12:00", "16:00"]
+  },
+  "ai_job_enabled": false
+}

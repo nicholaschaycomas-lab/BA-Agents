@@ -1,0 +1,37 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(\"{{VENV_PY}}\" -m aitools.*)",
+      "Bash({{VENV_PY}} -m aitools.*)",
+      "Bash(\"{{VENV_PY}}\" \"{{APP}}\\setup.py\" status)",
+      "Bash(\"{{VENV_PY}}\" \"{{APP}}\\setup.py\" test)",
+      "PowerShell(& \"{{VENV_PY}}\" -m aitools.*)",
+      "mcp__workspace-search__search",
+      "mcp__wiki-lookup__wiki_page",
+      "mcp__wiki-lookup__find_article",
+      "mcp__wiki-lookup__source_pages",
+      "mcp__wiki-lookup__source_register",
+      "mcp__wiki-lookup__key_dates",
+      "mcp__wiki-lookup__check_quote",
+      "mcp__wiki-lookup__reading_queue",
+      "mcp__comms-log__overview",
+      "mcp__comms-log__search",
+      "mcp__comms-log__contact_history",
+      "mcp__comms-log__get",
+      "mcp__comms-log__calendar"
+    ],
+    "deny": [
+      "Bash(*Set-MpPreference*)",
+      "Bash(*Add-MpPreference*)",
+      "Bash(*ExecutionPolicy Bypass*)",
+      "PowerShell(*Set-MpPreference*)",
+      "PowerShell(*Add-MpPreference*)",
+      "PowerShell(*-ExecutionPolicy Bypass*)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "workspace-search",
+    "wiki-lookup",
+    "comms-log"
+  ]
+}
