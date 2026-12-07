@@ -1,0 +1,37 @@
+COLLECTIVE BARGAINING AGREEMENT
+between
+ACME FREIGHT CO. (SYNTHETIC TEST EMPLOYER)
+and
+TEAMSTERS LOCAL 000 (SYNTHETIC TEST LOCAL)
+This document is invented for software tests. It is not a real agreement.
+
+ARTICLE 1 RECOGNITION
+The Employer recognizes the Union as the exclusive bargaining representative
+of all full-time and regular part-time drivers and dock workers at the
+Riverside terminal.
+
+ARTICLE 2 UNION SECURITY
+All employees covered by this Agreement shall become members of the Union
+on the thirty-first day following the beginning of employment.
+ARTICLE 3 SENIORITY
+Seniority shall mean length of continuous service in the bargaining unit.
+A probationary period of sixty (60) calendar days shall apply to new hires.
+
+ARTICLE 4 DISCIPLINE AND DISCHARGE
+The Employer shall not discipline or discharge any employee without just cause.
+Warning letters shall not be used after nine (9) months from their issuance.
+ARTICLE 5 GRIEVANCE PROCEDURE
+Section 1. A grievance must be presented in writing to the Employer within
+ten (10) working days of the occurrence giving rise to the grievance.
+Section 2. The Employer shall answer in writing within five (5) working days.
+Section 3. Either party may refer an unresolved grievance to arbitration by
+written notice within thirty (30) calendar days of the Step 2 answer.
+
+ARTICLE 6 WAGES
+Drivers: $31.40 per hour effective July 1, 2025.
+ARTICLE 7 DURATION
+This Agreement shall be effective July 1, 2025 and shall remain in full force
+and effect through June 30, 2028, and from year to year thereafter unless
+either party gives written notice sixty (60) days before expiration.
+
+SIGNED (synthetic signatures) ______________________

@@ -1,0 +1,43 @@
+{
+  "comment": "Optional local models, pinned. aitools.models fetches each file from its official host and checks the commit and SHA-256 before use. Hashes taken 2026-12-02 from the copies Docling 2.152.0 and faster-whisper 1.2.1 use on the maintainer's PC.",
+  "models": [
+    {
+      "feature": "ocr",
+      "repo": "docling-project/docling-layout-heron",
+      "ref": "main",
+      "commit": "8f39ad3c0b4c58e9c2d2c84a38465abf757272d8",
+      "files": [
+        {"path": "config.json", "bytes": 3268, "sha256": "fdea30805ce2f5666b147fca941dcdd27ad468e27d6ed21902207d3da056a97d"},
+        {"path": "model.safetensors", "bytes": 171658996, "sha256": "00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c"},
+        {"path": "preprocessor_config.json", "bytes": 444, "sha256": "cd38cd59999e7a95d68e487fbe5132df3d4e5c32a0836add57e6126ba0c4eaf1"}
+      ]
+    },
+    {
+      "feature": "ocr",
+      "repo": "docling-project/docling-models",
+      "ref": "v2.3.0",
+      "commit": "fc0f2d45e2218ea24bce5045f58a389aed16dc23",
+      "files": [
+        {"path": "config.json", "bytes": 41, "sha256": "9c34024dc28ff47b75818f415e769809798c29bf9bde6f2ccc63a4acb62396d9"},
+        {"path": "model_artifacts/tableformer/accurate/tableformer_accurate.safetensors", "bytes": 212758388, "sha256": "2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9"},
+        {"path": "model_artifacts/tableformer/accurate/tm_config.json", "bytes": 7060, "sha256": "984e122ceb8ccf84d84c9d2882f6f2302a44b4f1e577babd6289892c36f3cffd"},
+        {"path": "model_artifacts/tableformer/fast/tableformer_fast.safetensors", "bytes": 145453276, "sha256": "3119563aab5a7c96fda4d621119b63fd8806272b86c30936d15507616422f718"},
+        {"path": "model_artifacts/tableformer/fast/tm_config.json", "bytes": 7060, "sha256": "dca6762508dddfae6d57d6cb4ef822c6000119dff0f3b6489db7413118c2622a"}
+      ]
+    },
+    {
+      "feature": "transcribe",
+      "repo": "Systran/faster-distil-whisper-large-v3",
+      "ref": "main",
+      "commit": "c3058b475261292e64a0412df1d2681c06260fab",
+      "files": [
+        {"path": "config.json", "bytes": 2690, "sha256": "90c55f775cc4e0bb17293d0bf12f96557a486f20dea886fabd8e6075a3588b21"},
+        {"path": "model.bin", "bytes": 1512927867, "sha256": "b79368e19b6623813609431a6e5ee309a71506701ebc49fd7820e692dec7c5f5"},
+        {"path": "preprocessor_config.json", "bytes": 340, "sha256": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711"},
+        {"path": "tokenizer.json", "bytes": 2480617, "sha256": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca"},
+        {"path": "vocabulary.json", "bytes": 1068114, "sha256": "c69260f2ab26d659b7c398f9a2b2b48ed0df16c3b47d7326782fd9cba71690c1"}
+      ]
+    }
+  ],
+  "bundled_in_packages": "RapidOCR's OCR models (PP-OCRv6 det/rec small, ch_ppocr_mobile_v2.0_cls) ship inside the rapidocr 3.10.0 wheel, covered by its hash in requirements-ocr.lock."
+}

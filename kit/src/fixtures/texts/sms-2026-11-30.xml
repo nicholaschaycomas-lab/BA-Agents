@@ -1,0 +1,9 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<smses count="4">
+  <sms protocol="0" address="+15550100111" date="1796040000000" type="1" body="Jordan here. They gave me a write-up today, can we talk?" contact_name="Jordan Rivera" />
+  <sms protocol="0" address="+15550100111" date="1796040600000" type="2" body="Yes, call me at 3. Don't sign anything." contact_name="Jordan Rivera" />
+  <sms protocol="0" address="+15559990000" date="1796041000000" type="1" body="Dinner at 7?" contact_name="Family" />
+  <mms date="1796042000000" msg_box="1" address="+15550100222" contact_name="Sam Lee">
+    <parts><part ct="text/plain" text="Photo of the schedule posting" /></parts>
+  </mms>
+</smses>

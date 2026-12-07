@@ -1,0 +1,5 @@
+<?xml version='1.0' encoding='UTF-8' standalone='yes' ?>
+<calls count="2">
+  <call number="+15550100111" duration="420" date="1796050800000" type="2" contact_name="Jordan Rivera" />
+  <call number="+15559990000" duration="60" date="1796051000000" type="1" contact_name="Family" />
+</calls>
