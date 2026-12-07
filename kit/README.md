@@ -56,6 +56,10 @@ git tag kit-v0.2.0
 git push origin kit-v0.2.0
 ```
 
+Or in the GitHub website: Releases → Draft a new release → new tag
+`kit-v<version>` on the guide branch → Publish. The workflow then adds the
+zip and `.sha256` to that release within a few minutes.
+
 The `kit-release` workflow builds the zip from that commit, runs the tests on
 the staged copy, and publishes `ba-ai-kit-<version>.zip` and its `.sha256` as
 a GitHub release. Installed kits (mode `auto`) pick it up the next night.
