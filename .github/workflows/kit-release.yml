@@ -7,6 +7,8 @@ name: kit-release
 on:
   push:
     tags: ["kit-v*"]
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -16,8 +18,13 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: kit-release-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'kit-v')
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -28,7 +35,10 @@ jobs:
         id: ver
         shell: bash
         run: |
-          if [ "${{ github.event_name }}" = "push" ]; then
+          if [ "${{ github.event_name }}" = "release" ]; then
+            T="${{ github.event.release.tag_name }}"
+            echo "version=${T#kit-v}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
             echo "version=${GITHUB_REF_NAME#kit-v}" >> "$GITHUB_OUTPUT"
           else
             echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
@@ -41,13 +51,19 @@ jobs:
       - name: Test the staged kit
         run: python kit/dist/stage/app/setup.py test
       - name: Publish the release
-        if: github.event_name == 'push'
+        if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           V="${{ steps.ver.outputs.version }}"
-          gh release create "kit-v$V" \
-            "kit/dist/ba-ai-kit-$V.zip" "kit/dist/ba-ai-kit-$V.zip.sha256" \
-            --title "BA AI Kit $V" \
-            --notes "Install with prompt 05 (new PCs) or let installed kits update overnight. Check the zip against the .sha256 file. Changes: kit/src/CHANGES.md."
+          Z="kit/dist/ba-ai-kit-$V.zip"
+          # A release made in the GitHub website creates the tag first; then
+          # only the files are added to it.
+          if gh release view "kit-v$V" >/dev/null 2>&1; then
+            gh release upload "kit-v$V" "$Z" "$Z.sha256" --clobber
+          else
+            gh release create "kit-v$V" "$Z" "$Z.sha256" \
+              --title "BA AI Kit $V" \
+              --notes "Install with prompt 05 (new PCs) or let installed kits update overnight. Check the zip against the .sha256 file. Changes: kit/src/CHANGES.md."
+          fi
