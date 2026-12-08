@@ -34,36 +34,65 @@ jobs:
       - name: Work out the version
         id: ver
         shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
-          if [ "${{ github.event_name }}" = "release" ]; then
-            T="${{ github.event.release.tag_name }}"
-            echo "version=${T#kit-v}" >> "$GITHUB_OUTPUT"
-          elif [ "${{ github.event_name }}" = "push" ]; then
-            echo "version=${GITHUB_REF_NAME#kit-v}" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${{ inputs.version }}" >> "$GITHUB_OUTPUT"
-          fi
+          # Values arrive through env, never pasted into the script, and must be X.Y.Z.
+          if [ "$EVENT" = "release" ]; then V="${RELEASE_TAG#kit-v}"
+          elif [ "$EVENT" = "push" ]; then V="${GITHUB_REF_NAME#kit-v}"
+          else V="$INPUT_VERSION"; fi
+          if ! [[ "$V" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then echo "not a kit version: $V"; exit 1; fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
       - name: Check CHANGES.md names this version
         shell: bash
-        run: grep -q "^## ${{ steps.ver.outputs.version }} " kit/src/CHANGES.md
+        env:
+          V: ${{ steps.ver.outputs.version }}
+        run: grep -q "^## $V " kit/src/CHANGES.md
       - name: Build
-        run: python kit/build_kit.py ${{ steps.ver.outputs.version }} --no-prompts
+        shell: bash
+        env:
+          V: ${{ steps.ver.outputs.version }}
+        run: python kit/build_kit.py "$V" --no-prompts
+      - name: Install the kit's pinned packages (as setup.py does on a PC)
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/kitvenv"
+          "$RUNNER_TEMP/kitvenv/Scripts/python.exe" -m pip install --disable-pip-version-check --no-input \
+            --require-hashes --only-binary :all: --index-url https://pypi.org/simple -r kit/dist/stage/app/requirements.lock
       - name: Test the staged kit
-        run: python kit/dist/stage/app/setup.py test
+        shell: bash
+        run: '"$RUNNER_TEMP/kitvenv/Scripts/python.exe" kit/dist/stage/app/setup.py test'
+      - name: Sign the zip
+        shell: bash
+        env:
+          V: ${{ steps.ver.outputs.version }}
+          KIT_SIGNING_KEY: ${{ secrets.KIT_SIGNING_KEY }}
+        run: |
+          if [ -n "$KIT_SIGNING_KEY" ]; then
+            python kit/tools/kit_signing.py sign "kit/dist/ba-ai-kit-$V.zip" "$V"
+          elif [ -f kit/src/update-key.txt ]; then
+            echo "kit/src/update-key.txt exists, so releases must be signed: add the KIT_SIGNING_KEY secret"; exit 1
+          else
+            echo "no signing key yet: installed kits check the hash and that this workflow uploaded the files"
+          fi
       - name: Publish the release
         if: github.event_name != 'workflow_dispatch'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
+          V: ${{ steps.ver.outputs.version }}
         run: |
-          V="${{ steps.ver.outputs.version }}"
           Z="kit/dist/ba-ai-kit-$V.zip"
+          FILES=("$Z" "$Z.sha256")
+          if [ -f "$Z.sig" ]; then FILES+=("$Z.sig"); fi
           # A release made in the GitHub website creates the tag first; then
           # only the files are added to it.
           if gh release view "kit-v$V" >/dev/null 2>&1; then
-            gh release upload "kit-v$V" "$Z" "$Z.sha256" --clobber
+            gh release upload "kit-v$V" "${FILES[@]}" --clobber
           else
-            gh release create "kit-v$V" "$Z" "$Z.sha256" \
+            gh release create "kit-v$V" "${FILES[@]}" \
               --title "BA AI Kit $V" \
-              --notes "Install with prompt 05 (new PCs) or let installed kits update overnight. Check the zip against the .sha256 file. Changes: kit/src/CHANGES.md."
+              --notes "Install with prompt 05 (new PCs) or let installed kits update overnight (they wait 48 hours after a release). Check the zip against the .sha256 file. Changes: kit/src/CHANGES.md."
           fi

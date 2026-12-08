@@ -72,6 +72,38 @@ def _docling(src: Path) -> str:
     return "".join(f"\n<!-- page {p} -->\n" + doc.export_to_markdown(page_no=p) for p in pages)
 
 
+def docx_text(d) -> str:
+    """Paragraphs and tables in document order. Tables (wage schedules, seniority lists) become
+    Markdown tables; paragraphs keep their numbers (para 1, 2, ...) as locators."""
+    from docx.table import Table
+    from docx.text.paragraph import Paragraph
+
+    out, n_para, n_table = [], 0, 0
+    for child in d.element.body.iterchildren():
+        tag = child.tag.rsplit("}", 1)[-1]
+        if tag == "p":
+            n_para += 1
+            text = Paragraph(child, d).text
+            if text.strip():
+                out.append(f"<!-- para {n_para} -->\n{text}")
+        elif tag == "tbl":
+            n_table += 1
+            rows = []
+            for row in Table(child, d).rows:
+                cells, last = [], None
+                for c in row.cells:
+                    if c._tc is last:  # a merged cell repeats; show it once
+                        continue
+                    last = c._tc
+                    cells.append(" ".join(c.text.split()).replace("|", "\\|"))
+                rows.append("| " + " | ".join(cells) + " |")
+            if rows:
+                width = rows[0].count(" | ") + 1
+                rows.insert(1, "|" + "---|" * width)
+                out.append(f"<!-- table {n_table} -->\n" + "\n".join(rows))
+    return "\n\n".join(out)
+
+
 def convert_file(src: Path, use_ocr: bool | None = None) -> dict:
     """Return {"text": markdown, "method": str, "pages": int}. Raises NeedsOCR or ValueError."""
     src = Path(src)
@@ -92,9 +124,7 @@ def convert_file(src: Path, use_ocr: bool | None = None) -> dict:
     if ext == ".docx":
         import docx
 
-        d = docx.Document(str(src))
-        paras = [f"<!-- para {i} -->\n{p.text}" for i, p in enumerate(d.paragraphs, 1) if p.text.strip()]
-        return {"text": _header(src, "python-docx") + "\n\n".join(paras), "method": "docx", "pages": 0}
+        return {"text": _header(src, "python-docx") + docx_text(docx.Document(str(src))), "method": "docx", "pages": 0}
     if ext in OCR_TYPES:
         if not use_ocr:
             raise NeedsOCR(src.name)

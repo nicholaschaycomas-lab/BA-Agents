@@ -27,7 +27,8 @@ that skip MMS pictures and videos, or that back up only messages since the
 last backup, and use them. The kit de-duplicates overlapping backups, so
 either way works; the health page warns when phone backups pass 5 GB. Once a
 file has been imported, it can be moved out of OneDrive to save space (the
-database keeps the records).
+database keeps the records, and kit updates re-key stored records in place
+rather than re-reading the files).
 
 **Two lines on one phone (dual SIM).** Each Android record carries the SIM
 slot (`sub_id`). During setup, the AI finds which slot is the personal line

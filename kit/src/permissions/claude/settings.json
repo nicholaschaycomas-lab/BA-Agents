@@ -27,6 +27,9 @@
       "PowerShell(*Set-MpPreference*)",
       "PowerShell(*Add-MpPreference*)",
       "PowerShell(*-ExecutionPolicy Bypass*)"
+    ],
+    "additionalDirectories": [
+      "{{DATA}}"
     ]
   },
   "enabledMcpjsonServers": [

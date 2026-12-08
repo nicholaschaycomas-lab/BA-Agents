@@ -6,10 +6,13 @@ description: Install a new version of the BA AI Kit, by hand or by checking on t
 # Update my workspace
 
 From 0.2.0 the kit updates itself: the "AI Workspace - Update" task checks the
-official releases each night, checks the download's SHA-256, installs it with
-rollback, and records the result in `AI-Tools\data\update.json`. Settings
-`updates.mode` in `AI-Tools\config\settings.json` is `auto` (default),
-`notify` (only tell the user) or `off`.
+official releases each night, checks the download's SHA-256 (and its
+signature, once the kit has a release key), that the release workflow
+uploaded it and that it is at least 48 hours old, installs it with rollback,
+and records the result in `AI-Tools\data\update.json`. Settings
+`updates.mode` (`-m aitools.settings get updates.mode`) is `auto` (default),
+`notify` (only tell the user) or `off`. After an update the user reopens
+their AI app.
 
 ## Check or update now
 
@@ -22,7 +25,8 @@ Run the kit's Python with `-m aitools.update check` (it only checks) or
 1. Find the zip in Downloads (`ba-ai-kit-<version>.zip`). If it isn't there,
    download it from `https://github.com/nicholaschaycomas-lab/BA-Agents/releases/download/kit-v<version>/ba-ai-kit-<version>.zip`.
    Always download the `.sha256` file from the same address (add `.sha256`)
-   and compare it with PowerShell `Get-FileHash -Algorithm SHA256 <zip>`.
+   and compare its first word with PowerShell
+   `(Get-FileHash -Algorithm SHA256 <zip>).Hash.ToLower()`.
    If it doesn't match, stop and tell the user to download it again.
 2. Extract it to `%USERPROFILE%\AI-Tools\staging\` (replace any old staging
    folder), so the new kit is at `AI-Tools\staging\app`.

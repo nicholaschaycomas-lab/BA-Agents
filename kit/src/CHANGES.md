@@ -1,5 +1,59 @@
 # BA AI Kit: changes
 
+## 0.2.1 (2026-12-08): fixes from the independent audit of 0.2.0
+
+0.2.0 was never installed anywhere: its release workflow failed, so the
+release has no files. Every finding of the audit is fixed here.
+
+- **Release workflow** installs the pinned packages before testing (0.2.0's
+  tests failed without them, so nothing was published), validates the
+  version, signs the zip when the `KIT_SIGNING_KEY` secret exists, and builds
+  only files committed to git.
+- **Safe updates.** Tasks start `AI-Tools\run-job.py` with AI-Tools as their
+  folder, never `app\`. Jobs take turns (one lock); the update waits for a
+  running job or tries again the next night. The swap is two renames: if
+  `app\` is in use nothing changes (0.2.0 could copy it away, empty it, and
+  still report "rolled back"). Config and databases are copied to
+  `rollback\` first. A rollback whose own repair fails says so. If the PC
+  dies mid-update, `run-job.py` restores the previous version before the
+  next job and NEEDS-YOU says so. A release that fails twice isn't retried
+  nightly.
+- **Trusted updates.** Releases are found by the repository's numeric id;
+  files must be uploaded by the release workflow; a release is installed
+  only once it is 48 hours old (`updates.min_age_hours`); once the kit ships
+  `update-key.txt`, only Ed25519-signed releases are installed. The zip's own
+  version must match the release.
+- **Hand-edited files.** `settings.json` and `key-dates.json` are read with
+  or without a byte-order mark. A broken file no longer stops every job or
+  empties the deadlines: the last good key-dates page and calendar are kept,
+  a `null` or missing date is an open question, and health and the dashboard
+  say what to fix. New `python -m aitools.settings get|set|check`.
+- **Your own files.** The kit merges its entries into `.mcp.json` and
+  `.claude\settings.json` and removes only those on uninstall; a same-named
+  skill of yours is never overwritten or deleted; an adopted workspace's own
+  key-dates page and calendar file are kept. `uninstall --purge` removes
+  data, settings (and the calendar link), the saved version and downloads.
+- **Windows details.** Usernames with accents (the `.pth` file is ASCII; MCP
+  servers get `PYTHONPATH`); `&` in paths (task XML escaped); tasks no longer
+  wanted are removed; a To Do time near midnight; console output that
+  can't be shown is replaced, not a crash; non-admin Python install.
+- **Texts and calls.** Schema 3 re-keys stored rows in place (0.2.0 deleted
+  them and re-read the files, losing any that had been moved away), after a
+  backup. Two different texts in the same second are two rows. Listed
+  personal numbers and contacts are never stored, even when personal-SIM
+  calls are kept. Excel (cp1252) CSVs read.
+- **Calendar and search** dates are the PC's local days; results show local
+  times.
+- **Documents.** A changed file is read again under the same ID; Word
+  tables (wage schedules) are kept in reading copies.
+- **Models** are fetched at the pinned commit, from the cache first, so an
+  upstream change can't break install or updates.
+- **AI job** gets `--add-dir` for `AI-Tools\data` in both apps.
+- `setup.py set-workspace <path>` after moving AI-Workspace; one PC per
+  workspace (`--take-over-workspace` to hand over).
+- Transcription loads its model once per run and stops retrying a recording
+  that failed twice. MCP servers load their modules at start.
+
 ## 0.2.0 (2026-12-07): plug-and-play fixes before the P1 spike
 
 From an in-depth review of what breaks on a new PC (`kit/SETUP-RISKS.md`) and

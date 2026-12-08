@@ -13,11 +13,22 @@ from .common import LEAD_NOTE, now
 MODEL_REPO = "Systran/faster-distil-whisper-large-v3"
 
 
-def transcribe(path: Path) -> Path:
-    os.environ.setdefault("HF_HUB_OFFLINE", "1")
-    from faster_whisper import WhisperModel
+_MODEL = None
 
-    model = WhisperModel(MODEL_REPO, device="cpu", compute_type="int8")
+
+def _model():
+    """Load the 1.5 GB model once per run, not once per recording."""
+    global _MODEL
+    if _MODEL is None:
+        os.environ.setdefault("HF_HUB_OFFLINE", "1")
+        from faster_whisper import WhisperModel
+
+        _MODEL = WhisperModel(MODEL_REPO, device="cpu", compute_type="int8")
+    return _MODEL
+
+
+def transcribe(path: Path) -> Path:
+    model = _model()
     segments, _info = model.transcribe(str(path), vad_filter=True)
     lines = [f"<!-- transcript of {path.name}, {now().date().isoformat()}, faster-whisper. {LEAD_NOTE} -->"]
     for s in segments:

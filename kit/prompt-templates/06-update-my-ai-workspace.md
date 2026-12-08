@@ -27,17 +27,22 @@ that fails twice.
   and its fingerprint file (same address with `.sha256` on the end).
 
 1. If the file isn't in Downloads, download it from the official copy
-   (`Invoke-WebRequest -Uri <address> -OutFile <file>`). Always download the
-   `.sha256` file from the official address, and check the kit with
-   `Get-FileHash -Algorithm SHA256`. The hash must match the first word of
-   the `.sha256` file exactly. If it doesn't, stop and tell me to download it
+   (`Invoke-WebRequest -UseBasicParsing -Uri <address> -OutFile <file>`).
+   Always download the `.sha256` file from the official address, and check
+   the kit with `(Get-FileHash -Algorithm SHA256 <file>).Hash.ToLower()`. It
+   must match the first word of the `.sha256` file exactly. If it doesn't, stop and tell me to download it
    again.
-2. Unpack it to `%USERPROFILE%\AI-Tools\staging` and run
+2. Close any File Explorer window or terminal open in `AI-Tools\app`.
+   Unpack the zip to `%USERPROFILE%\AI-Tools\staging`, change directory to
+   `%USERPROFILE%\AI-Tools`, and run
    `<python> "%USERPROFILE%\AI-Tools\staging\app\setup.py" update`, where
    `<python>` is the Python 3.12 that KIT-AGENTS.md step 4 found (usually
    `C:\Program Files\Python312\python.exe` or
    `%LOCALAPPDATA%\Programs\Python\Python312\python.exe`).
-   It keeps the current version and puts it back by itself if any check fails.
+   It keeps the current version and puts it back by itself if any check
+   fails. If it says "Update not started", another kit job is running or the
+   folder is open somewhere: nothing changed; wait a few minutes and run it
+   again.
 3. Remove the staging folder, then tell me the new version, what changed
    (`AI-Tools\app\CHANGES.md`), and whether I need to reopen the app.
 

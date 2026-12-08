@@ -5,9 +5,9 @@ P1 spike (plan section 7). This module tries the app's command-line runner if
 it is installed and records what happened; if there is none, it adds a
 NEEDS-YOU line so the user types "build my To Do" instead.
 
-  Codex:       codex exec --cd <AI-Workspace> --skip-git-repo-check --sandbox workspace-write "<task>"
+  Codex:       codex exec --cd <AI-Workspace> --add-dir <AI-Tools\\data> --skip-git-repo-check --sandbox workspace-write "<task>"
                (AI-Workspace is not a git repository; without the flag codex exec refuses to run)
-  Claude Code: claude -p "<task>" --permission-mode acceptEdits, cwd = AI-Workspace, so the
+  Claude Code: claude -p "<task>" --permission-mode acceptEdits --add-dir <AI-Tools\\data>, cwd = AI-Workspace, so the
                workspace's .claude/settings.json (the kit's permission file) applies and the
                job can write wiki pages without a prompt nobody is there to answer
 
@@ -42,9 +42,12 @@ def find_cli(app: str) -> str | None:
 
 
 def command(app: str, exe: str, ws: str) -> list[str]:
+    # The skills read data\todo-brief.md and the reading copies in data\text, and mark documents
+    # done in data\: AI-Tools\data is outside the workspace, so it is added explicitly.
+    data = str(data_dir())
     if app == "codex":
-        return [exe, "exec", "--cd", ws, "--skip-git-repo-check", "--sandbox", "workspace-write", TASK]
-    return [exe, "-p", TASK, "--permission-mode", "acceptEdits", "--output-format", "text"]
+        return [exe, "exec", "--cd", ws, "--add-dir", data, "--skip-git-repo-check", "--sandbox", "workspace-write", TASK]
+    return [exe, "-p", TASK, "--permission-mode", "acceptEdits", "--add-dir", data, "--output-format", "text"]
 
 
 def run(timeout_min: int = 50) -> dict:

@@ -3,8 +3,9 @@
 Runs inside the kit's venv after the OCR or transcription packages are
 installed. Each file comes from its official host (Hugging Face) through
 huggingface_hub, into the normal Hugging Face cache, and is then checked:
-  - the snapshot folder must be the pinned commit (the reference the library
-    asks for, such as "main", must still point there), and
+  - it is fetched at the pinned commit (never a moving branch name), from the
+    local cache when it is already there, and the snapshot folder must be
+    that commit, and
   - every file's SHA-256 must match.
 A file that fails is deleted and setup stops. Jobs then run with
 HF_HUB_OFFLINE=1, so nothing is fetched later without a check.
@@ -30,7 +31,13 @@ def fetch(feature: str) -> dict:
         if m["feature"] != feature:
             continue
         for f in m["files"]:
-            p = Path(hf_hub_download(repo_id=m["repo"], filename=f["path"], revision=m["ref"]))
+            # Ask for the pinned commit itself, not a branch such as "main": a later upstream commit
+            # (even a README edit) must not break install, repair and every nightly update.
+            # Use the copy already in the cache when there is one; it is hash-checked below.
+            try:
+                p = Path(hf_hub_download(repo_id=m["repo"], filename=f["path"], revision=m["commit"], local_files_only=True))
+            except Exception:  # noqa: BLE001 - not cached yet
+                p = Path(hf_hub_download(repo_id=m["repo"], filename=f["path"], revision=m["commit"]))
             commit = p.parents[len(Path(f["path"]).parts) - 1].name
             ok_commit = commit == m["commit"]
             digest = sha256_file(p)

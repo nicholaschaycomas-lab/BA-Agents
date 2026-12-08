@@ -48,17 +48,21 @@ Downloads. **Test period (repository public):** if it isn't there, download it
 and its `.sha256` from the kit release the paste names
 (`Invoke-WebRequest -Uri <url> -OutFile <Downloads\file>`; downloading a file
 is fine, running downloaded scripts is not). In PowerShell:
-`Get-FileHash -Algorithm SHA256 "<zip>"`. Compare with the hash in the paste,
-or in the `.sha256` file published beside the zip. If it differs, stop: ask the
-user to download it again. Never use a zip from anywhere else.
+`(Get-FileHash -Algorithm SHA256 "<zip>").Hash.ToLower()`. Compare it with the
+first word of the `.sha256` file published beside the zip (the paste has no
+hash of its own). If it differs, stop: ask the user to download it again.
+Never use a zip from anywhere else.
 
 **Step 2. Intake.** Send the form in section 3 as one message. When the user
 answers, show a short summary and ask for one "yes". Write the answers to
 `%USERPROFILE%\AI-Tools\config\intake.json` (format: `intake.example.json`).
 
-**Step 3. Unpack** (skip if the paste already had you do it). `Expand-Archive -Path "<zip>" -DestinationPath "$env:USERPROFILE\AI-Tools" -Force`
-(the zip holds one folder, `app`). If `AI-Tools\app` already exists, this is
-an update, not a setup: use section 5.
+**Step 3. Unpack** (skip if the paste already had you do it). First check
+whether `AI-Tools\app` already exists: if it does, this is an update, not a
+setup: stop here and use section 5 (unpacking over a live install would mix
+two versions). Otherwise:
+`Expand-Archive -Path "<zip>" -DestinationPath "$env:USERPROFILE\AI-Tools"`
+(the zip holds one folder, `app`).
 
 **Step 4. Python.** Use an existing Python 3.12 at
 `C:\Program Files\Python312\python.exe` or
@@ -67,7 +71,10 @@ under `WindowsApps`: it is the Microsoft Store shortcut, not Python. If
 neither exists:
 `winget install --id Python.Python.3.12 --exact --source winget --scope machine --accept-package-agreements --accept-source-agreements`.
 Tell the user first: "Windows will ask you to approve an installer from the
-Python Software Foundation. Click Yes." If `winget` itself is not recognized,
+Python Software Foundation. Click Yes." If the user isn't an administrator
+(the approval asks for an admin password they don't have, or the install
+fails with an access error), use `--scope user` instead: no admin needed, and
+Python lands in `%LOCALAPPDATA%\Programs\Python\Python312`. If `winget` itself is not recognized,
 the PC lacks Microsoft's **App Installer**: ask the user to install or update
 "App Installer" from the Microsoft Store (one click), then retry. Your open shell won't see the new
 PATH, so always call Python by its full path. If the user chose the local AI
@@ -82,6 +89,13 @@ tasks, tests, and a first run of each job. Read each line to the user in plain
 words, especially each scheduled task it creates. If it stops with an error,
 read the message, fix the cause, and run `setup.py repair`. Two failures:
 stop and explain.
+
+- If setup says this AI-Workspace is already run by another computer, ask
+  the user whether that PC is retired or being replaced. Only if yes, run
+  install again with `--take-over-workspace` (that PC's jobs then stop).
+  Two PCs can't both run the kit for one workspace.
+- If setup warns that it kept the user's own skill folder with the same name
+  as a kit skill, tell the user; nothing of theirs was overwritten.
 
 - **Codex:** `pip` needs network access. When Codex asks to allow it, tell the
   user it's for downloading the pinned packages and to approve.
@@ -102,8 +116,8 @@ its contract files into `AI-Workspace\raw\documents\<employer>\`. Then run
 were found and how many need OCR.
 
 **Step 7. The scheduled AI job.** Check whether the app has a command-line
-runner (`codex --version` or `claude --version`). If it does, set
-`"ai_job_enabled": true` in `AI-Tools\config\settings.json` and run
+runner (`codex --version` or `claude --version`). If it does, run
+`& "<Kit Python>" -m aitools.settings set ai_job_enabled true` and then
 `setup.py step tasks`; then run `& "<Kit Python>" -m aitools.jobs ai` once
 with the user watching, so they approve any "Allow?" prompts now. If it
 doesn't, the job adds a line to NEEDS-YOU telling the user to type
@@ -114,12 +128,19 @@ doesn't, the job adds a line to NEEDS-YOU telling the user to type
   Older email: prompt 01's method.
 - **Calendar**, if it is in work Microsoft 365: `guides\calendar-flow.md`.
   Try **Option A** first (publish an ICS link, about 3 minutes): put the link
-  in `calendar.ics_urls` in `AI-Tools\config\settings.json`, run
+  in settings with `& "<Kit Python>" -m aitools.settings set calendar.ics_urls '["<link>"]'`, run
   `-m aitools.jobs comms`, and check the calendar count. The link is a
   secret: never write it anywhere else. Use Option B (Power Automate) only
   if publishing is blocked.
 - **Phone texts and calls:** `guides\phone-export.md` (prompt 02's method).
 Anything not finished goes in `AI-Workspace\NEEDS-YOU.md` as a `- [ ]` line.
+
+**Settings.** Never edit `AI-Tools\config\settings.json` by hand or with
+`Set-Content`/`Out-File` (Windows PowerShell 5.1 adds a byte-order mark).
+Use `& "<Kit Python>" -m aitools.settings set <key> <value>` (`get`, and
+`check` to find and fix a broken file). For `AI-Workspace\data\key-dates.json`,
+write with the app's own file editing tool (UTF-8, no byte-order mark); a
+broken file is reported on the dashboard and its last good outputs are kept.
 
 **Step 9. First wiki reading.** Use the add-document skill on the reading
 queue, oldest first. Keep going until the queue is empty, the user wants to
@@ -173,17 +194,39 @@ only with the user's OK, recheck.
 downloads the zip and its `.sha256`, checks the hash, and runs the new kit's
 `setup.py update` (rollback included). The result is in
 `AI-Tools\data\update.json`, on the health page and the dashboard. Settings:
-`updates.mode` = `auto` (default), `notify` (only a NEEDS-YOU line), or `off`.
+`updates.mode` = `auto` (default), `notify` (only a NEEDS-YOU line), or `off`
+(the Update task is then removed). It installs only releases whose files were
+uploaded by the release workflow and that are at least 48 hours old
+(`updates.min_age_hours`), and, once the kit ships a release key
+(`update-key.txt`), only signed ones. Jobs run one at a time, so the update
+waits for a running job (or tries again the next night); if a terminal or
+File Explorer is open in `AI-Tools\app` it changes nothing and tries again.
+A release that fails twice is not retried until a newer one appears
+(`-m aitools.update run --force` retries it). After an update, the user
+reopens their AI app so the MCP servers restart on the new version.
 To check by hand: `& "<Kit Python>" -m aitools.update check`.
 
 **By paste (prompt 06).** Use the update-my-workspace skill. Short version:
 check the hash, extract to `AI-Tools\staging`, run `staging\app\setup.py
-update` with the installed Python. It keeps the old version in
-`AI-Tools\rollback` and restores it if the tests fail. AI-Workspace is never
-touched.
+update` with the installed Python, from `AI-Tools` (never from inside `app`).
+It copies config and the databases to `AI-Tools\rollback`, swaps `app` by
+renaming, and restores the old version if the tests fail. AI-Workspace is
+never touched.
+
+## 5b. Moving AI-Workspace
+
+If the user moved or renamed AI-Workspace, run
+`setup.py set-workspace "<new path>"`: it moves the kit's MCP servers,
+permissions and skills to the new place and points the jobs there.
+(`repair` alone would recreate the old folder.) If AI-Tools moved, run
+`setup.py repair` from the new place.
 
 ## 6. Uninstalling
 
-`setup.py uninstall` removes the scheduled tasks, app registrations and the
-environment, and leaves AI-Workspace and `AI-Tools\data` alone
-(`--remove-data` removes `data` too). Ask before running it.
+`setup.py uninstall` removes the scheduled tasks, the kit's own entries in the
+apps' settings (the user's own MCP servers, permissions and skills stay), and
+the environment. It leaves AI-Workspace, `AI-Tools\data` (every imported
+email and text) and `AI-Tools\config` (settings, including the calendar
+link). `--remove-data` removes `data` too; `--purge` removes data, config,
+the saved previous version and downloads. Ask before running it, and say
+which option and what it deletes.

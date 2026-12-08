@@ -15,8 +15,9 @@ Inputs:
 Personal-line exclusion (Field Guide FG-7): messages and calls with any number
 or contact listed in settings phone.personal_numbers / personal_contacts are
 not stored at all. On a dual-SIM phone, phone.personal_subscription_ids marks
-the personal SIM slot. Personal calls are excluded too unless
-phone.keep_personal_calls is true.
+the personal SIM slot. Calls on that slot are excluded too unless
+phone.keep_personal_calls is true; listed personal numbers and contacts are
+always excluded.
 
 Lessons from Chay's PC (kit/LOCAL-LESSONS.md): a missing raw folder is an
 error, never an empty scan; a file that fails is retried next run and shown
@@ -29,6 +30,7 @@ import csv
 import datetime as dt
 import email
 import email.policy
+import hashlib
 import html
 import json
 import re
@@ -77,7 +79,65 @@ def db_path() -> Path:
     return data_dir() / "comms.db"
 
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
+
+
+def phone_key(prefix: str, num: str, epoch: int, direction: str | None, body: str | None) -> str:
+    """One key per real message or call. Whole seconds, so the same message in two backup layouts
+    (one with milliseconds, one without) is one row; the direction and, for texts, a hash of the
+    text, so two different messages in the same second (or the same minute, in a CSV) stay two rows."""
+    if prefix == "call":
+        return f"call:{num}:{epoch}:{direction or ''}"
+    norm = re.sub(r"\s+", " ", (body or "")).strip()
+    return f"{prefix}:{num}:{epoch}:{direction or ''}:{hashlib.sha1(norm.encode('utf-8')).hexdigest()[:10]}"
+
+
+def _backup_db(con: sqlite3.Connection, label: str) -> Path | None:
+    """A consistent copy of comms.db before a change to stored rows (data/backups/)."""
+    try:
+        main_file = con.execute("PRAGMA database_list").fetchone()[2]
+    except sqlite3.Error:
+        return None
+    if not main_file:
+        return None
+    dest = Path(main_file).parent / "backups" / f"comms-before-{label}-{now().strftime('%Y%m%d-%H%M%S')}.db"
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    out = sqlite3.connect(str(dest))
+    with out:
+        con.backup(out)
+    out.close()
+    return dest
+
+
+def _migrate_phone_keys(con: sqlite3.Connection) -> dict:
+    """Re-key stored texts and calls in place (never delete and re-read: the backup files may be gone).
+    Rows that turn out to be the same message are merged, and their case links kept."""
+    rows = con.execute("SELECT id, key, ts, direction, body FROM items WHERE kind IN ('sms','call','mms') ORDER BY id").fetchall()
+    merged = rekeyed = 0
+    for r in rows:
+        prefix, _, rest = r["key"].partition(":")
+        if prefix not in ("sms", "mms", "call") or not r["ts"]:
+            continue
+        # 0.1.0/0.2.0 keys: sms:<num>:<time>:<dir>, mms:<num>:<time>:<dir>, call:<num>:<time>
+        num = rest.rsplit(":", 2)[0] if prefix != "call" else rest.rsplit(":", 1)[0]
+        try:
+            epoch = int(dt.datetime.fromisoformat(r["ts"]).timestamp())
+        except ValueError:
+            continue
+        new = phone_key(prefix, num, epoch, r["direction"], r["body"])
+        if new == r["key"]:
+            continue
+        other = con.execute("SELECT id FROM items WHERE key=?", (new,)).fetchone()
+        if other:
+            con.execute("INSERT OR IGNORE INTO case_links SELECT ?, case_page FROM case_links WHERE item_id=?", (other[0], r["id"]))
+            con.execute("DELETE FROM case_links WHERE item_id=?", (r["id"],))
+            con.execute("DELETE FROM items WHERE id=?", (r["id"],))
+            merged += 1
+        else:
+            con.execute("UPDATE items SET key=? WHERE id=?", (new, r["id"]))
+            rekeyed += 1
+    con.execute("DELETE FROM case_links WHERE item_id NOT IN (SELECT id FROM items)")
+    return {"rekeyed": rekeyed, "merged": merged}
 
 
 def connect(path: Path | None = None, readonly: bool = False) -> sqlite3.Connection:
@@ -92,12 +152,12 @@ def connect(path: Path | None = None, readonly: bool = False) -> sqlite3.Connect
     con.execute("PRAGMA journal_mode=WAL")  # readers (MCP server) never block the scheduled writer
     con.executescript(SCHEMA)
     ver = con.execute("PRAGMA user_version").fetchone()[0]
-    if ver < 2:
-        # 0.1.0 keyed texts and calls on the raw millisecond date, so the same
-        # message in two backup layouts became two rows. Re-read phone files.
-        con.execute("DELETE FROM items WHERE kind IN ('sms','call','mms')")
-        con.execute("DELETE FROM files WHERE path LIKE '%texts%' OR path LIKE '%calls%'")
     if ver < SCHEMA_VERSION:
+        has_rows = con.execute("SELECT 1 FROM items WHERE kind IN ('sms','call','mms') LIMIT 1").fetchone()
+        if has_rows:
+            _backup_db(con, f"schema-{SCHEMA_VERSION}")
+            with con:
+                _migrate_phone_keys(con)
         con.execute(f"PRAGMA user_version={SCHEMA_VERSION}")
         con.commit()
     return con
@@ -118,9 +178,9 @@ class Ctx:
         self.screen = bool(settings.get("features", {}).get("discipline_screen"))
 
     def is_personal(self, number: str | None, name: str | None, sub=None, numbers=None, kind: str = "sms") -> bool:
-        if kind == "call" and self.keep_personal_calls:
-            return False
-        if sub is not None and str(sub) in self.personal_subs:
+        # keep_personal_calls only keeps calls on the personal SIM slot; listed personal
+        # numbers and contacts are never stored (FG-7)
+        if sub is not None and str(sub) in self.personal_subs and not (kind == "call" and self.keep_personal_calls):
             return True
         nums = [number] + list(numbers or [])
         return any(digits(n) in self.personal_numbers for n in nums if digits(n)) or \
@@ -219,11 +279,11 @@ def _phone_row(con, ctx: Ctx, rec: dict, rel: str) -> bool:
     if kind == "call":
         dur = rec["duration"] or "?"
         body = f"duration {dur} s" + (f"; {line} line" if line else "")
-        upsert(con, kind="call", key=f"call:{num}:{epoch}", ts=t.isoformat(), contact=contact,
+        upsert(con, kind="call", key=phone_key("call", num, epoch, rec["direction"], None), ts=t.isoformat(), contact=contact,
                direction=rec["direction"], body=body, source_path=rel)
     else:
         body = rec["body"] or ""
-        upsert(con, kind="sms", key=f"{kind}:{num}:{epoch}:{rec['direction']}", ts=t.isoformat(), contact=contact,
+        upsert(con, kind="sms", key=phone_key(kind, num, epoch, rec["direction"], body), ts=t.isoformat(), contact=contact,
                direction=rec["direction"], subject=None, body=body, source_path=rel, lead_flags=ctx.flags(body))
     return True
 
@@ -539,8 +599,9 @@ def update(full: bool = False) -> dict:
                 counts["errors"].append(f"{p.name}: would remove {r['held']} events; held for review (possible paging problem)")
                 try:
                     from .common import add_needs_you
-                    add_needs_you(f"Calendar {'link' if p.suffix.lower() == '.ics' else 'snapshot'} {p.name} looked incomplete ({r['held']} events would vanish). "
-                                  "Check the calendar link or flow (guides/calendar-flow.md).", "Calendar")
+                    what = f"Calendar {'link' if p.suffix.lower() == '.ics' else 'snapshot'} {p.name} looked incomplete"
+                    add_needs_you(f"{what} ({r['held']} events would vanish). "
+                                  "Check the calendar link or flow (guides/calendar-flow.md).", "Calendar", replace_prefix=what)
                 except SystemExit:
                     pass
             _mark(con, p)
@@ -549,12 +610,18 @@ def update(full: bool = False) -> dict:
         con.commit()
     if settings.get("features", {}).get("transcribe"):
         tdir = raw / "transcripts"
+        tried = read_json(data_dir() / "transcribe-failed.json", {}) or {}
         for p in (sorted(tdir.rglob("*")) if tdir.exists() else []):
             if p.suffix.lower() in AUDIO and not p.with_suffix(".txt").exists():
+                if tried.get(str(p), 0) >= 2:
+                    continue  # failed twice: reported once, not retried (and timed out) on every run
                 try:
                     transcribe_audio(p)
                 except Exception as e:  # noqa: BLE001
-                    counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}")
+                    tried[str(p)] = tried.get(str(p), 0) + 1
+                    counts["errors"].append(f"{p.name}: {type(e).__name__}: {e}"
+                                            + ("; not retried again" if tried[str(p)] >= 2 else ""))
+        write_json(data_dir() / "transcribe-failed.json", tried)
     for p in files(raw / "transcripts", (".txt", ".vtt", ".srt")):
         try:
             counts["transcript"] += import_transcript(con, p, ws)

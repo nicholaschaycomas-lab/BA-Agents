@@ -165,21 +165,35 @@ class CalendarLinkTests(KitTestCase):
         self.assertEqual((summer.hour, winter.hour), (16, 17))
 
 
-def fake_release(version: str, good_hash: bool = True):
+CI = {"login": "github-actions[bot]"}
+LONG_AGO = "2026-01-01T00:00:00Z"
+
+
+def fake_release(version: str, good_hash: bool = True, uploader=CI, published=LONG_AGO, sign_with: bytes | None = None,
+                 zip_version: str | None = None, extra: list | None = None):
     buf = io.BytesIO()
     with zipfile.ZipFile(buf, "w") as z:
-        z.writestr("app/kit.json", json.dumps({"version": version}))
+        z.writestr("app/kit.json", json.dumps({"version": zip_version or version}))
         z.writestr("app/setup.py", "print('stub')\n")
     data = buf.getvalue()
     digest = hashlib.sha256(data).hexdigest() if good_hash else "0" * 64
-    releases = [{"tag_name": f"kit-v{version}", "draft": False, "prerelease": False, "assets": [
-        {"name": f"ba-ai-kit-{version}.zip", "browser_download_url": "https://example.invalid/zip"},
-        {"name": f"ba-ai-kit-{version}.zip.sha256", "browser_download_url": "https://example.invalid/sha"}]},
-        {"tag_name": "kit-v9.9.9", "draft": True, "prerelease": False, "assets": []}]
+    assets = [{"name": f"ba-ai-kit-{version}.zip", "browser_download_url": "https://example.invalid/zip", "uploader": uploader},
+              {"name": f"ba-ai-kit-{version}.zip.sha256", "browser_download_url": "https://example.invalid/sha", "uploader": uploader}]
+    sig = b""
+    if sign_with is not None:
+        from aitools import ed25519
+        sig = ed25519.sign(sign_with, ed25519.signed_message(version, hashlib.sha256(data).hexdigest())).hex().encode()
+        assets.append({"name": f"ba-ai-kit-{version}.zip.sig", "browser_download_url": "https://example.invalid/sig",
+                       "uploader": uploader})
+    releases = [{"tag_name": f"kit-v{version}", "draft": False, "prerelease": False, "published_at": published,
+                 "assets": assets},
+                {"tag_name": "kit-v9.9.9", "draft": True, "prerelease": False, "assets": []}] + (extra or [])
 
     def fetch(url, timeout=60):
         if "api.github.com" in url:
             return json.dumps(releases).encode()
+        if url.endswith("/sig"):
+            return sig
         return data if url.endswith("/zip") else f"{digest}  ba-ai-kit-{version}.zip\n".encode()
 
     return fetch

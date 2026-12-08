@@ -45,11 +45,23 @@ def source_commit() -> str:
         return "unknown"
 
 
+def source_files() -> list[Path]:
+    """Only files committed to git: a stray file in the working copy (a real intake.json, a test
+    database) must never ship in the public kit. Outside a git checkout, every file is used."""
+    src = KIT / "src"
+    try:
+        out = subprocess.run(["git", "ls-files", "-z", "--", "kit/src"], cwd=REPO, capture_output=True, check=True).stdout
+        tracked = [REPO / n for n in out.decode("utf-8").split("\0") if n]
+    except (OSError, subprocess.CalledProcessError):
+        tracked = []
+    if not tracked:
+        tracked = [p for p in src.rglob("*") if p.is_file()]
+    return sorted(p for p in tracked if p.is_file() and "__pycache__" not in p.parts and p.suffix != ".pyc")
+
+
 def collect(version: str, built: str) -> dict[str, bytes]:
     files: dict[str, bytes] = {}
-    for p in sorted((KIT / "src").rglob("*")):
-        if p.is_dir() or "__pycache__" in p.parts or p.suffix == ".pyc":
-            continue
+    for p in source_files():
         files["app/" + p.relative_to(KIT / "src").as_posix()] = p.read_bytes()
     for skill in sorted((KIT / "skills-src").iterdir()):
         body = (skill / "SKILL.md").read_bytes()

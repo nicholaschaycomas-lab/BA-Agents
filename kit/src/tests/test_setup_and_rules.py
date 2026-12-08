@@ -43,7 +43,7 @@ class SetupTests(KitTestCase):
         self.assertEqual(len(list((self.ws / ".agents" / "skills").glob("*/SKILL.md"))), 9)
         rules = (self.home / ".codex" / "rules" / "ba-ai-kit.rules").read_text(encoding="utf-8")
         self.assertNotIn("{{", rules)
-        setup.cmd_uninstall(type("A", (), {"remove_data": False})())
+        setup.cmd_uninstall(type("A", (), {"remove_data": False, "purge": False})())
         self.assertEqual(tomllib.loads(codex_cfg.read_text(encoding="utf-8"))["mcp_servers"], {"other": {"command": "x"}})
         self.assertFalse((self.ws / ".mcp.json").exists())
         self.assertFalse((self.home / ".codex" / "skills" / "build-todo").exists())
@@ -69,7 +69,9 @@ class SetupTests(KitTestCase):
         if os.name == "nt":  # pythonw.exe exists only on Windows
             self.assertIn("pythonw", root.find(".//t:Command", ns).text)
         self.assertIsNone(root.find(".//t:UserId", ns))  # runs as whoever registers it
-        self.assertEqual(root.find(".//t:Arguments", ns).text, "-m aitools.jobs comms")
+        args = root.find(".//t:Arguments", ns).text
+        self.assertTrue(args.endswith('run-job.py" comms'), args)       # the launcher outside app\
+        self.assertEqual(root.find(".//t:WorkingDirectory", ns).text, str(setup.ROOT))  # never app\ (updates swap it)
         self.assertIsNone(root.find(".//t:Hidden", ns))
 
     def test_workspace_step_never_overwrites(self):

@@ -14,7 +14,7 @@ paging changes. This is how Chay's own PC gets its calendar.
 4. Two links appear. Copy the **ICS** link (it ends in `.ics`) and paste it
    to the AI. Don't use the HTML link.
 5. The AI puts the link in `AI-Tools\config\settings.json` (`calendar.ics_urls`)
-   and runs the Communications job once to check it.
+   with `python -m aitools.settings set calendar.ics_urls '["<link>"]'` and runs the Communications job once to check it.
 
 **Treat the link like a password.** Anyone who has it can see your calendar
 details. It stays only in `AI-Tools\config` on this PC (never in OneDrive,

@@ -13,7 +13,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-from .common import data_dir, load_settings, now, open_needs_you, read_json, run_job, tools_root, write_json
+from .common import (SettingsError, data_dir, load_settings, now, open_needs_you, read_json, run_job, tools_root,
+                     write_json)
 
 TASKS = {
     "AI Workspace - Daily import": ("import", 26),
@@ -22,7 +23,7 @@ TASKS = {
     "AI Workspace - To Do brief": ("todo-brief", 26),
 }
 OPTIONAL_TASKS = {"AI Workspace - Update": ("update", 50)}
-SYNCED = ("onedrive", "google drive", "googledrive", "my drive", "dropbox", "icloud")
+SYNCED = ("onedrive", "google drive", "googledrive", "my drive", "dropbox", "icloud", "sharepoint")
 
 
 def _age_hours(iso: str | None) -> float | None:
@@ -45,19 +46,35 @@ def task_exists(name: str) -> bool | None:
         return None
 
 
-def task_command(name: str) -> str | None:
-    """The program a scheduled task starts, to catch a task left pointing at a moved folder (FG-2)."""
+def _decode(b: bytes) -> str:
+    if b.startswith((b"\xff\xfe", b"\xfe\xff")) or b[1:2] == b"\x00":
+        return b.decode("utf-16", "replace")
+    for enc in ("utf-8", "mbcs" if sys.platform == "win32" else "latin-1"):
+        try:
+            return b.decode(enc)
+        except (UnicodeDecodeError, LookupError):
+            pass
+    return b.decode("latin-1")
+
+
+def task_action(name: str) -> dict | None:
+    """The program, arguments and folder a scheduled task starts, to catch a task left pointing at a moved folder (FG-2)."""
     if sys.platform != "win32":
         return None
     try:
-        r = subprocess.run(["schtasks", "/Query", "/TN", name, "/XML"], capture_output=True, text=True, timeout=20,
+        r = subprocess.run(["schtasks", "/Query", "/TN", name, "/XML"], capture_output=True, timeout=20,
                            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     except (OSError, subprocess.TimeoutExpired):
         return None
+    import html
     import re
 
-    m = re.search(r"<Command>(.*?)</Command>", r.stdout or "", re.S)
-    return m.group(1).strip() if m else None
+    text = _decode(r.stdout or b"")
+    out = {}
+    for tag in ("Command", "Arguments", "WorkingDirectory"):
+        m = re.search(rf"<{tag}>(.*?)</{tag}>", text, re.S)
+        out[tag] = html.unescape(m.group(1).strip()) if m else ""
+    return out if out["Command"] else None
 
 
 def _folder_bytes(folder: Path) -> int:
@@ -84,8 +101,15 @@ def collect(check_tasks: bool = True) -> list[dict]:
     def add(name, status, detail, fix=""):
         items.append({"name": name, "status": status, "detail": detail, "fix": fix})
 
-    s = load_settings()
+    try:
+        s = load_settings()
+    except SettingsError as e:
+        add("Settings file", "fail", str(e)[:400], "Say \"fix my workspace\": the AI runs `python -m aitools.settings check` "
+            "and repairs the file. Every scheduled job is stopped until then.")
+        return items
     ws = Path(s["workspace"]) if s.get("workspace") else None
+    if ws:
+        write_json(data_dir() / "last-workspace.json", {"workspace": str(ws), "user_name": s.get("user_name", "")})
     if not ws or not ws.exists():
         add("Workspace folder", "fail", f"not found: {ws}", "Run setup.py repair, or check that OneDrive is signed in and syncing.")
         return items
@@ -99,20 +123,37 @@ def collect(check_tasks: bool = True) -> list[dict]:
     venv_py = tools_root() / ".venv" / "Scripts" / "python.exe"
     add("Python environment", "ok" if venv_py.exists() or sys.platform != "win32" else "fail",
         str(venv_py), "Run setup.py repair.")
-    longest = max((len(str(p)) for p in (ws / "raw").rglob("*")), default=0) if (ws / "raw").exists() else 0
+    heal = read_json(data_dir() / "self-heal.json")
+    if heal:
+        add("Kit restored", "warn", f"{heal.get('what')} ({str(heal.get('at', ''))[:16]})", "Say \"fix my workspace\".")
+    owner = read_json(ws / "data" / "kit-owner.json") or {}
+    import platform
+
+    if owner.get("computer") and owner["computer"].lower() != platform.node().lower():
+        add("Workspace owner", "fail", f"this AI-Workspace is run by the computer \"{owner['computer']}\"; this PC's jobs are stopped",
+            "Uninstall the kit on this PC, or run setup.py repair --take-over-workspace if this PC should run it.")
+    longest, where = 0, ""
+    for sub in ("raw", "wiki", "Daily To Do"):
+        for p in (ws / sub).rglob("*") if (ws / sub).exists() else []:
+            if len(str(p)) > longest:
+                longest, where = len(str(p)), sub
     if longest > 240:
-        add("Long file paths", "warn", f"a file path in raw\\ is {longest} characters; Windows stops at 260",
-            "Shorten folder names under raw\\documents (the AI can do it with your OK).")
+        add("Long file paths", "warn", f"a file path in {where}\\ is {longest} characters; Windows stops at 260",
+            f"Shorten folder or file names under {where}\\ (the AI can do it with your OK).")
 
     state = read_json(data_dir() / "state.json", {}) or {}
     tasks = dict(TASKS)
     if (s.get("updates") or {}).get("mode", "auto") != "off":
         tasks.update(OPTIONAL_TASKS)
+    if s.get("ai_job_enabled"):
+        tasks["AI Workspace - AI job"] = ("ai", 26)
     for task, (job, max_h) in tasks.items():
         rec = state.get(job)
         age = _age_hours(rec.get("at")) if rec else None
         if rec is None:
             add(f"Job: {job}", "warn", "has not run yet", f"Wait for the scheduled time, or run it now: python -m aitools.jobs {job}")
+        elif rec.get("status") == "skipped":
+            add(f"Job: {job}", "warn", f"last run skipped: {rec.get('error', '')[:300]}", "It runs again at its next time.")
         elif rec.get("status") != "ok":
             add(f"Job: {job}", "fail", f"last run failed: {rec.get('error', '')[:300]}", "Say \"fix my workspace\".")
         elif age is not None and age > max_h:
@@ -124,10 +165,11 @@ def collect(check_tasks: bool = True) -> list[dict]:
             if ex is False:
                 add(f"Scheduled task: {task}", "fail", "missing", "Run setup.py repair.")
             elif ex:
-                cmd = task_command(task)
+                act = task_action(task)
                 want = tools_root() / ".venv" / "Scripts" / "pythonw.exe"
-                if cmd and Path(cmd).resolve() != want.resolve():
-                    add(f"Scheduled task: {task}", "fail", f"points at an old location: {cmd}",
+                launcher = str(tools_root() / "run-job.py").lower()
+                if act and (Path(act["Command"]).resolve() != want.resolve() or launcher not in act["Arguments"].lower()):
+                    add(f"Scheduled task: {task}", "fail", f"points at an old location or an old kit: {act['Command']} {act['Arguments']}",
                         "Run setup.py repair; it re-creates the task for the current folder (FG-2).")
 
     cat = read_json(data_dir() / "catalog.json", {"sources": {}}) or {"sources": {}}
@@ -191,23 +233,29 @@ def collect(check_tasks: bool = True) -> list[dict]:
     upd = read_json(data_dir() / "update.json", {}) or {}
     if upd:
         res = upd.get("result")
-        status = "warn" if res in ("update-failed", "check-failed", "notified") else "ok"
+        status = "warn" if res in ("update-failed", "check-failed", "notified", "postponed", "skipped-failed") else "ok"
         detail = {"up-to-date": f"kit {upd.get('installed')} is the newest",
-                  "updated": f"updated to kit {upd.get('installed')}",
+                  "updated": f"updated to kit {upd.get('installed')}; reopen your AI app to use it",
                   "notified": f"kit {upd.get('latest')} is ready to install",
-                  "update-failed": f"update to {upd.get('latest')} failed and was rolled back",
+                  "update-failed": f"update to {upd.get('latest')} failed: {str(upd.get('error', ''))[:200]}",
+                  "postponed": f"update to {upd.get('latest')} waits for the next night: {str(upd.get('error', ''))[:200]}",
+                  "skipped-failed": f"kit {upd.get('latest')} failed twice on this PC and isn't retried automatically",
                   "check-failed": "couldn't reach GitHub to check for updates",
                   "no-release": "no kit release published yet", "off": "automatic updates are off"}.get(res, res)
         add("Kit updates", status, f"{detail} (checked {str(upd.get('checked', ''))[:16]})",
-            "Say \"update my workspace\"." if res in ("notified", "update-failed") else "")
+            "Say \"update my workspace\"." if res in ("notified", "update-failed", "skipped-failed") else "")
 
-    kd = read_json(ws / "data" / "key-dates.json", []) or []
-    if kd:
-        from .keydates import check
+    if (ws / "data" / "key-dates.json").exists():
+        from .keydates import KeyDatesError, check
 
-        r = check()
-        add("Key dates", "warn" if r["problems"] else "ok",
-            f"{r['entries']} entries; {len(r['problems'])} with problems", "Ask the AI to recheck the flagged key dates." if r["problems"] else "")
+        try:
+            r = check()
+            add("Key dates", "warn" if r["problems"] else "ok",
+                f"{r['entries']} entries; {len(r['problems'])} with problems",
+                "Ask the AI to recheck the flagged key dates." if r["problems"] else "")
+        except KeyDatesError as e:
+            add("Key dates", "fail", f"data/key-dates.json can't be read: {e}. The key-dates page and calendar file keep "
+                "their last good version.", "Say \"fix my workspace\" so the AI repairs the file.")
 
     needs = open_needs_you()
     add("Needs you", "warn" if needs else "ok", f"{len(needs)} open item(s) in NEEDS-YOU.md")
@@ -229,7 +277,15 @@ def health_and_dashboard() -> dict:
     r = report()
     from .dashboard import build
 
-    build()
+    try:
+        build()
+    except SettingsError:
+        # settings.json is broken: still show that on the dashboard, from the last workspace path that worked
+        last = read_json(data_dir() / "last-workspace.json") or {}
+        if last.get("workspace") and Path(last["workspace"]).exists():
+            build(ws=Path(last["workspace"]), s={"user_name": last.get("user_name", "")})
+    if r["overall"] == "fail" and any(i["name"] == "Settings file" for i in r["items"]):
+        raise RuntimeError(next(i["detail"] for i in r["items"] if i["name"] == "Settings file"))
     return {"overall": r["overall"], "items": len(r["items"])}
 
 
