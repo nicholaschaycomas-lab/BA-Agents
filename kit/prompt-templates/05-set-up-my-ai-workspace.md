@@ -37,13 +37,15 @@ live in `%USERPROFILE%\AI-Tools`, outside AI-Workspace; you may work there.
 - Its fingerprint file: the same address with `.sha256` on the end.
 
 If the file isn't in Downloads, download it from the official copy with
-PowerShell (`Invoke-WebRequest -Uri <address> -OutFile <file>`). Always
-download the `.sha256` file from the official address too, then check the
-kit with `Get-FileHash -Algorithm SHA256 "<file>"`. The hash must match the
-first word of the `.sha256` file exactly. If it doesn't, stop and tell me to
+PowerShell (`Invoke-WebRequest -UseBasicParsing -Uri <address> -OutFile <file>`).
+Always download the `.sha256` file from the official address too, then check
+the kit with `(Get-FileHash -Algorithm SHA256 "<file>").Hash.ToLower()`. It
+must match the first word of the `.sha256` file exactly. If it doesn't, stop and tell me to
 download it again. Don't use a kit from anywhere else.
 
-Then unpack it (`Expand-Archive` to `%USERPROFILE%\AI-Tools`), read
+If `%USERPROFILE%\AI-Tools\app` already exists, the kit is already
+installed: stop and tell me (updates use a different prompt). Otherwise
+unpack it (`Expand-Archive` to `%USERPROFILE%\AI-Tools`), read
 `%USERPROFILE%\AI-Tools\app\KIT-AGENTS.md` and `FIELD-GUIDE.md`, and follow
 KIT-AGENTS.md section 2 from step 2 (the intake form).
 

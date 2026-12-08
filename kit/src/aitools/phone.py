@@ -202,8 +202,19 @@ CSV_COLS = {
 }
 
 
+def _csv_encoding(path: Path) -> str:
+    """UTF-8 (with or without a byte-order mark), else the Windows code page Excel uses when it saves a CSV."""
+    with open(path, "rb") as f:
+        head = f.read()
+    try:
+        head.decode("utf-8")
+        return "utf-8-sig"
+    except UnicodeDecodeError:
+        return "cp1252"
+
+
 def read_csv(path: Path, kind: str):
-    with open(path, newline="", encoding="utf-8-sig") as f:
+    with open(path, newline="", encoding=_csv_encoding(path), errors="replace") as f:
         reader = csv.DictReader(f)
         heads = {(h or "").strip().lower(): h for h in (reader.fieldnames or [])}
         col = {}

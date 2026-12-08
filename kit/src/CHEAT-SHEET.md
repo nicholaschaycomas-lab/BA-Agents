@@ -20,8 +20,8 @@ folder; or ChatGPT **Codex** in AI-Workspace) and type any of these:
 **Key dates in Outlook:** import `AI-Workspace\exports\key-dates.ics`.
 
 **Runs by itself** (Windows Task Scheduler, as you, not as admin): the daily
-import, the communications update on weekdays, the health check and dashboard,
-and the To Do brief. Look for tasks named "AI Workspace - ...".
+import, the communications update (three times a day), the health check and dashboard,
+the To Do brief, and the nightly kit update. Look for tasks named "AI Workspace - ...".
 
 **Remember:** answers are drafts with sources. Check the cited page before you
 rely on one. Never paste a Social Security number into the AI; the kit writes

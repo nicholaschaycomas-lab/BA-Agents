@@ -9,13 +9,18 @@ Results are leads: open the cited page before quoting or citing it.
 """
 from __future__ import annotations
 
+import datetime as dt
 import re
 import sqlite3
 import sys
 from pathlib import Path
 
-from .common import app_dir, data_dir, read_json, workspace
+from .common import app_dir, data_dir, job_lock, read_json, workspace
 from .mcp_base import Server
+
+# Import everything the tools use now, at start-up. Imported lazily, a server that is already
+# running when the kit updates itself would mix old and new modules.
+from . import articles, keydates, search  # noqa: E402,F401
 
 VERSION = (read_json(app_dir() / "kit.json", {}) or {}).get("version", "0.0.0-source")
 LEADS = "Results are leads: open the cited page before quoting or citing. Never copy an SSN; write [SSN on file] with its location."
@@ -28,13 +33,12 @@ def workspace_search() -> Server:
               {"query": {"type": "string"}, "where": {"type": "string", "enum": ["all", "wiki", "documents"]},
                "k": {"type": "integer", "minimum": 1, "maximum": 30}}, ["query"])
     def _search(query: str, where: str = "all", k: int = 8):
-        from .search import search
-        return search(query, k=k, where=where)
+        return search.search(query, k=k, where=where)
 
     @srv.tool("reindex", "Update the search index now (normally done by the daily import).", {})
     def _reindex():
-        from .search import index
-        return index()
+        with job_lock(wait_seconds=120):  # not while the daily import is writing the same index
+            return search.index()
 
     return srv
 
@@ -61,13 +65,12 @@ def wiki_lookup() -> Server:
     @srv.tool("find_article", "Find contract articles by number or title word across indexed agreements.",
               {"term": {"type": "string"}}, ["term"])
     def _article(term: str):
-        from .articles import find
-        return find(term) or "No match. The index covers reading copies with at least three ARTICLE headings."
+        return articles.find(term) or "No match. The index covers reading copies with at least three ARTICLE headings."
 
     @srv.tool("source_pages", "Return PDF pages of a source's reading copy, e.g. source_id S0003, pages '12-14'.",
               {"source_id": {"type": "string"}, "pages": {"type": "string"}}, ["source_id", "pages"])
     def _pages(source_id: str, pages: str):
-        from .keydates import page_text
+        page_text = keydates.page_text
         m = re.fullmatch(r"\s*(\d+)\s*(?:-\s*(\d+))?\s*", pages)
         if not m:
             raise ValueError("pages must look like '12' or '12-14'")
@@ -87,15 +90,16 @@ def wiki_lookup() -> Server:
     @srv.tool("key_dates", "Key dates and deadlines in the next N days, each with its verification status.",
               {"days": {"type": "integer", "minimum": 1, "maximum": 730}})
     def _dates(days: int = 60):
-        from .keydates import upcoming
-        return upcoming(days)
+        try:
+            return keydates.upcoming(days)
+        except keydates.KeyDatesError as e:
+            return f"Key dates can't be read: {e}. Ask the user before fixing data/key-dates.json."
 
     @srv.tool("check_quote", "Check that a quote appears on the cited page of a source's reading copy.",
               {"source_id": {"type": "string"}, "page": {"type": "integer"}, "quote": {"type": "string"}},
               ["source_id", "quote"])
     def _check(source_id: str, quote: str, page: int | None = None):
-        from .keydates import check_entry
-        probs = check_entry({"date": "2000-01-01", "source": source_id, "page": page, "quote": quote})
+        probs = keydates.check_entry({"date": "2000-01-01", "source": source_id, "page": page, "quote": quote})
         return {"found": not probs, "problems": probs}
 
     @srv.tool("reading_queue", "Documents converted but not yet read into wiki pages.", {})
@@ -105,6 +109,24 @@ def wiki_lookup() -> Server:
         return [{"id": s, "path": cat["sources"][s]["path"], "reading_copy": str(data_dir() / cat["sources"][s]["text_path"])} for s in q]
 
     return srv
+
+
+def _utc_bound(day: str) -> str:
+    """'2026-12-08' (the user's local day) -> the UTC instant that day starts, for julianday() comparisons."""
+    d = dt.date.fromisoformat(day.strip()[:10])
+    return dt.datetime.combine(d, dt.time()).astimezone().astimezone(dt.timezone.utc).isoformat()
+
+
+def _with_local(rows: list[dict]) -> list[dict]:
+    """Add the PC's local time beside each stored time (calendar times are stored in UTC)."""
+    for r in rows:
+        for k in ("ts", "end_ts"):
+            if r.get(k):
+                try:
+                    r[k + "_local"] = dt.datetime.fromisoformat(r[k]).astimezone().strftime("%Y-%m-%d %H:%M %Z")
+                except ValueError:
+                    pass
+    return rows
 
 
 def _comms() -> sqlite3.Connection:
@@ -131,24 +153,23 @@ def comms_log() -> Server:
                "since": {"type": "string"}, "until": {"type": "string"}, "limit": {"type": "integer", "maximum": 100}},
               ["query"])
     def _search(query: str, kinds: list[str] | None = None, since: str | None = None, until: str | None = None, limit: int = 25):
-        from .search import fts_query
         con = _comms()
         sql = ("SELECT i.id, i.kind, i.ts, i.contact, i.direction, i.subject, i.removed, i.source_path, i.lead_flags, "
                "snippet(items_fts, 1, '[', ']', ' … ', 30) snip FROM items_fts JOIN items i ON i.id = items_fts.rowid "
                "WHERE items_fts MATCH ?")
-        args: list = [fts_query(query)]
+        args: list = [search.fts_query(query)]
         if kinds:
             sql += f" AND i.kind IN ({','.join('?' for _ in kinds)})"
             args += kinds
         if since:
-            sql += " AND i.ts >= ?"
-            args.append(since)
+            sql += " AND julianday(i.ts) >= julianday(?)"
+            args.append(_utc_bound(since))
         if until:
-            sql += " AND i.ts < ?"
-            args.append(until)
+            sql += " AND julianday(i.ts) < julianday(?)"
+            args.append(_utc_bound(until))
         sql += " ORDER BY bm25(items_fts) LIMIT ?"
         args.append(min(int(limit), 100))
-        return [dict(r) for r in con.execute(sql, args)]
+        return _with_local([dict(r) for r in con.execute(sql, args)])
 
     @srv.tool("contact_history", "Everything with one person or phone number, newest first.",
               {"contact": {"type": "string"}, "limit": {"type": "integer", "maximum": 200}}, ["contact"])
@@ -156,9 +177,9 @@ def comms_log() -> Server:
         con = _comms()
         digits = re.sub(r"\D", "", contact)[-10:]
         like = f"%{digits}%" if len(digits) >= 7 else f"%{contact}%"
-        return [dict(r) for r in con.execute(
+        return _with_local([dict(r) for r in con.execute(
             "SELECT id, kind, ts, contact, direction, subject, substr(body,1,300) preview, source_path FROM items "
-            "WHERE contact LIKE ? ORDER BY ts DESC LIMIT ?", (like, min(int(limit), 200)))]
+            "WHERE contact LIKE ? ORDER BY julianday(ts) DESC LIMIT ?", (like, min(int(limit), 200)))])
 
     @srv.tool("get", "One full record by id, with linked case pages.", {"id": {"type": "integer"}}, ["id"])
     def _get(id: int):
@@ -171,13 +192,16 @@ def comms_log() -> Server:
         d["cases"] = [x[0] for x in con.execute("SELECT case_page FROM case_links WHERE item_id=?", (id,))]
         return d
 
-    @srv.tool("calendar", "Calendar events between two dates (YYYY-MM-DD). Removed events are shown as removed, never deleted.",
+    @srv.tool("calendar", "Calendar events from the start date up to (not including) the end date, in the PC's time zone "
+              "(YYYY-MM-DD). Each event has its time in UTC and in local time (ts_local). Removed events are shown as "
+              "removed, never deleted.",
               {"start": {"type": "string"}, "end": {"type": "string"}}, ["start", "end"])
     def _cal(start: str, end: str):
         con = _comms()
-        return [dict(r) for r in con.execute(
+        return _with_local([dict(r) for r in con.execute(
             "SELECT id, ts, end_ts, tz, subject, location, contact organizer, removed FROM items "
-            "WHERE kind='calendar' AND ts >= ? AND ts < ? ORDER BY ts", (start, end))]
+            "WHERE kind='calendar' AND julianday(ts) >= julianday(?) AND julianday(ts) < julianday(?) ORDER BY ts",
+            (_utc_bound(start), _utc_bound(end)))])
 
     return srv
 

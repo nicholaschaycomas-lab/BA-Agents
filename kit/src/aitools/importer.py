@@ -17,7 +17,7 @@ import json
 import sys
 from pathlib import Path
 
-from .common import add_needs_you, data_dir, now, read_json, run_job, sha256_file, workspace, write_json
+from .common import add_needs_you, data_dir, job_lock, now, read_json, run_job, sha256_file, workspace, write_json
 from .convert import SUPPORTED, NeedsOCR, convert_file
 
 SCAN_DIRS = ("raw/documents", "raw/notes")
@@ -42,8 +42,9 @@ def scan(convert: bool = True) -> dict:
     queue = read_json(data_dir() / "reading-queue.json", []) or []
     text_dir = data_dir() / "text"
     text_dir.mkdir(exist_ok=True)
-    known_paths = {s["path"] for s in cat["sources"].values()} | {a for s in cat["sources"].values() for a in s.get("aliases", [])}
-    added, aliased, needs_ocr, unsupported, errors = [], [], [], [], []
+    by_path = {s["path"]: s for s in cat["sources"].values()}
+    aliases = {a: s for s in cat["sources"].values() for a in s.get("aliases", [])}
+    added, aliased, needs_ocr, unsupported, errors, changed = [], [], [], [], [], []
 
     for d in SCAN_DIRS:
         root = ws / d
@@ -53,8 +54,34 @@ def scan(convert: bool = True) -> dict:
             if not p.is_file() or p.name.lower() in SKIP_NAMES or p.name.startswith("~$"):
                 continue
             rel = _rel(ws, p)
-            if rel in known_paths:
+            st = p.stat()
+            stamp = [st.st_size, int(st.st_mtime)]
+            rec = by_path.get(rel)
+            if rec is not None:
+                if rec.get("stamp") == stamp:
+                    continue
+                digest = sha256_file(p)
+                rec["stamp"] = stamp
+                if digest == rec.get("sha256"):
+                    continue  # touched, not changed (or a catalog from before 0.2.1)
+                # Same file name, new content (an updated contract): read it again under the same ID.
+                if cat["by_hash"].get(rec.get("sha256")) == rec["id"]:
+                    cat["by_hash"].pop(rec["sha256"], None)
+                rec.update(sha256=digest, bytes=st.st_size, status="new", changed=now().isoformat(timespec="seconds"))
+                cat["by_hash"].setdefault(digest, rec["id"])
+                changed.append(rec["id"])
                 continue
+            if rel in aliases:
+                owner = aliases[rel]
+                al = owner.setdefault("alias_stamps", {})
+                if al.get(rel) == stamp:
+                    continue
+                digest = sha256_file(p)
+                al[rel] = stamp
+                if digest == owner.get("sha256"):
+                    continue
+                owner["aliases"].remove(rel)  # the copy now differs from its original: it becomes a source of its own
+                al.pop(rel, None)
             if p.suffix.lower() not in SUPPORTED:
                 unsupported.append(rel)
                 continue
@@ -62,11 +89,12 @@ def scan(convert: bool = True) -> dict:
             if digest in cat["by_hash"]:
                 sid = cat["by_hash"][digest]
                 cat["sources"][sid].setdefault("aliases", []).append(rel)
+                cat["sources"][sid].setdefault("alias_stamps", {})[rel] = stamp
                 aliased.append((sid, rel))
                 continue
             sid = f"S{cat['next']:04d}"
             cat["next"] += 1
-            rec = {"id": sid, "path": rel, "sha256": digest, "bytes": p.stat().st_size,
+            rec = {"id": sid, "path": rel, "sha256": digest, "bytes": st.st_size, "stamp": stamp,
                    "added": now().isoformat(timespec="seconds"), "status": "new", "text_path": None}
             cat["sources"][sid] = rec
             cat["by_hash"][digest] = sid
@@ -103,7 +131,7 @@ def scan(convert: bool = True) -> dict:
     if needs_ocr:
         add_needs_you(f"{len(needs_ocr)} scanned document(s) need the OCR feature: say \"fix my workspace\" "
                       f"and ask to turn on OCR ({', '.join(needs_ocr[:5])}).", "Documents")
-    return {"added": len(added), "aliased": len(aliased), "needs_ocr": len(needs_ocr),
+    return {"added": len(added), "changed": len(changed), "aliased": len(aliased), "needs_ocr": len(needs_ocr),
             "unsupported": len(unsupported), "errors": len(errors), "queued": len(queue)}
 
 
@@ -144,7 +172,8 @@ def main(argv=None) -> None:
     d.add_argument("ids", nargs="+")
     a = ap.parse_args(argv)
     if a.cmd == "done":
-        print(json.dumps(mark_done(a.ids)))
+        with job_lock(wait_seconds=30 * 60):  # not while the daily import rewrites the queue and catalog
+            print(json.dumps(mark_done(a.ids)))
     elif a.cmd == "queue":
         q = read_json(data_dir() / "reading-queue.json", []) or []
         cat = load_catalog()

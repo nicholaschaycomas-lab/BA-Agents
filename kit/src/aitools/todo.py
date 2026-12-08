@@ -20,14 +20,14 @@ from .common import data_dir, now, open_needs_you, read_json, run_job, workspace
 from .keydates import upcoming
 
 
-def todo_dir() -> Path:
-    d = workspace() / "Daily To Do"
+def todo_dir(ws: Path | None = None) -> Path:
+    d = (ws or workspace()) / "Daily To Do"
     d.mkdir(exist_ok=True)
     return d
 
 
-def latest_list(before: dt.date | None = None) -> Path | None:
-    files = sorted(p for p in todo_dir().glob("????-??-??.md") if before is None or p.stem < before.isoformat())
+def latest_list(before: dt.date | None = None, ws: Path | None = None) -> Path | None:
+    files = sorted(p for p in todo_dir(ws).glob("????-??-??.md") if before is None or p.stem < before.isoformat())
     return files[-1] if files else None
 
 
@@ -58,17 +58,17 @@ def recent_comms(hours: int = 24) -> dict:
         return {"available": False}
     import sqlite3
 
-    con = sqlite3.connect(str(dbp), timeout=60)
+    con = sqlite3.connect(dbp.resolve().as_uri() + "?mode=ro", uri=True, timeout=60)  # read only
     con.row_factory = sqlite3.Row
     since = (now() - dt.timedelta(hours=hours)).isoformat()
     counts = {r["kind"]: r["n"] for r in con.execute(
-        "SELECT kind, COUNT(*) n FROM items WHERE ts >= ? AND kind IN ('email','sms','call') GROUP BY kind", (since,))}
+        "SELECT kind, COUNT(*) n FROM items WHERE julianday(ts) >= julianday(?) AND kind IN ('email','sms','call') GROUP BY kind", (since,))}
     flagged = [dict(r) for r in con.execute(
-        "SELECT kind, ts, contact, subject, lead_flags, source_path FROM items WHERE ts >= ? AND lead_flags IS NOT NULL "
+        "SELECT kind, ts, contact, subject, lead_flags, source_path FROM items WHERE julianday(ts) >= julianday(?) AND lead_flags IS NOT NULL "
         "ORDER BY ts DESC LIMIT 15", (since,))]
     day_start = now().replace(hour=0, minute=0, second=0, microsecond=0)
     cal = [dict(r) for r in con.execute(
-        "SELECT ts, end_ts, subject, location FROM items WHERE kind='calendar' AND removed=0 AND ts >= ? AND ts < ? ORDER BY ts",
+        "SELECT ts, end_ts, subject, location FROM items WHERE kind='calendar' AND removed=0 AND julianday(ts) >= julianday(?) AND julianday(ts) < julianday(?) ORDER BY ts",
         (day_start.astimezone(dt.timezone.utc).isoformat(), (day_start + dt.timedelta(days=2)).astimezone(dt.timezone.utc).isoformat()))]
     con.close()
     return {"available": True, "counts": counts, "flagged_leads": flagged, "calendar_next_2_days": cal}
@@ -79,12 +79,17 @@ def brief() -> dict:
     today = now().date()
     prev = latest_list(before=today)
     queue = read_json(data_dir() / "reading-queue.json", []) or []
+    try:
+        dates, dates_error = upcoming(14), None
+    except ValueError as e:  # key-dates.json is broken: say so on the list instead of failing the job
+        dates, dates_error = [], str(e)
     b = {
         "date": today.isoformat(),
         "needs_you": open_needs_you(),
         "carried_over": unfinished(prev),
         "previous_list": prev.name if prev else None,
-        "key_dates_next_14_days": upcoming(14),
+        "key_dates_next_14_days": dates,
+        "key_dates_error": dates_error,
         "open_cases": open_cases(ws),
         "comms_last_24h": recent_comms(),
         "documents_waiting_to_be_read": len(queue),
@@ -104,6 +109,8 @@ def draft_list(b: dict) -> str:
     lines = [f"# Daily To Do, {b['date']}", "", "_Draft made by script. The AI step rewrites this list when it runs._", ""]
     if b["needs_you"]:
         lines += ["## Needs you", *[f"- [ ] {x}" for x in b["needs_you"]], ""]
+    if b.get("key_dates_error"):
+        lines += ["## Key dates", f"- [ ] Key dates can't be read ({b['key_dates_error']}). Ask the AI to fix data/key-dates.json.", ""]
     if b["key_dates_next_14_days"]:
         lines += ["## Coming up"]
         lines += [f"- [ ] {k['date']} ({k['days_away']} days): {k.get('title', '')} [{k['status']}]" for k in b["key_dates_next_14_days"]]

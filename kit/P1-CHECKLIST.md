@@ -42,10 +42,14 @@ and no SmartScreen prompts.
 
 ## Update and uninstall
 
-- [ ] Publish 0.2.1 as a release (any small change): the nightly Update task (or `schtasks /Run`) installs it with no prompt; `AI-Tools\rollback` holds 0.2.0; `data\update.json` says ok.
+- [ ] Publish the next version as a release (any small change; set `updates.min_age_hours` to 0 on the test PC first): the nightly Update task (or `schtasks /Run`) installs it with no prompt; `AI-Tools\rollback` holds the previous version and copies of the databases; `data\update.json` says ok.
+- [ ] Run the update while the Communications job is running: it waits, then installs (or says "postponed"). Run it again with File Explorer open in `AI-Tools\app`: it changes nothing and says "Update not started".
+- [ ] Rename `AI-Tools\app` to simulate an interrupted update, then `schtasks /Run` the health task: `run-job.py` puts back `rollback\app` and NEEDS-YOU says so.
 - [ ] Prompt 06 by hand (`updates.mode` = `off`) also updates.
 - [ ] Force a failing test in a copy and confirm the update rolls back by itself.
-- [ ] `setup.py uninstall`: tasks, registrations and venv gone; AI-Workspace untouched.
+- [ ] `setup.py uninstall`: tasks, the kit's registrations and venv gone; your own MCP servers, permissions and skills in AI-Workspace kept; then `uninstall --purge` removes data and config.
+- [ ] On a second Windows account whose name has an accent (José), with **no admin rights**: Python `--scope user`, install, and all three MCP servers start in both apps.
+- [ ] A path with `&` (e.g. a OneDrive "Smith & Jones" folder) for AI-Workspace: install and the tasks work.
 
 ## After
 

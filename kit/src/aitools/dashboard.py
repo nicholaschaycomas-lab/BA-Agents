@@ -31,23 +31,31 @@ def esc(x) -> str:
     return html.escape("" if x is None else str(x))
 
 
-def build() -> dict:
-    ws = workspace()
-    s = load_settings()
+def build(ws=None, s: dict | None = None) -> dict:
+    """ws and s are given when settings.json is broken (the health job still shows that on the dashboard)."""
+    ws = ws or workspace()
+    s = s if s is not None else load_settings()
     health = read_json(data_dir() / "health.json", {"overall": "unknown", "items": []}) or {}
-    needs = open_needs_you()
-    todo = latest_list()
+    needs = open_needs_you(ws)
+    todo = latest_list(ws=ws)
     todo_text = todo.read_text(encoding="utf-8") if todo else "No To Do list yet."
-    dates = upcoming(60)
+    try:
+        dates, dates_error = upcoming(60), ""
+    except Exception as e:  # noqa: BLE001 - broken key dates or settings: show it, still write the page
+        dates, dates_error = [], str(e)
     queue = read_json(data_dir() / "reading-queue.json", []) or []
-    comms = recent_comms(24 * 7)
+    try:
+        comms = recent_comms(24 * 7)
+    except Exception:  # noqa: BLE001 - the dashboard must still be written
+        comms = {}
 
     h_rows = "".join(f"<tr><td>{esc(i['name'])}</td><td class='pill {esc(i['status'])}'>{esc(i['status'])}</td>"
                      f"<td>{esc(i['detail'])}{('<br><em>' + esc(i['fix']) + '</em>') if i.get('fix') and i['status'] != 'ok' else ''}</td></tr>"
                      for i in health.get("items", []))
     d_rows = "".join(f"<tr><td>{esc(d['date'])}</td><td>{esc(d['days_away'])}</td><td>{esc(d.get('title'))}</td>"
                      f"<td>{esc(d.get('employer'))}</td><td>{esc(d['status'])}</td></tr>" for d in dates) \
-        or "<tr><td colspan=5>No key dates in the next 60 days.</td></tr>"
+        or (f"<tr><td colspan=5 class='fail'>Key dates can't be read: {esc(dates_error)}</td></tr>" if dates_error
+            else "<tr><td colspan=5>No key dates in the next 60 days.</td></tr>")
     c_counts = ", ".join(f"{k}: {v}" for k, v in (comms.get("counts") or {}).items()) or "none"
     flagged = "".join(f"<li>{esc(f['ts'])[:16]} {esc(f['kind'])} {esc(f['contact'])}: {esc(f['lead_flags'])} (lead)</li>"
                       for f in comms.get("flagged_leads", [])) if comms.get("available") else ""
